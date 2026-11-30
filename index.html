@@ -85,28 +85,29 @@
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
-            border: 0;
-        }
-    </style>
-</head>
-<body class="antialiased selection:bg-brand-red selection:text-white">
+                    <a id="banner-direct-link" href="#" onclick="openPopupPlayer(event, this.href)" class="px-2.5 py-1 bg-brand-red hover:bg-brand-redHover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3 h-3"></i> Abrir en ventana
+                    </a>
+                </div>
+            </div>
 
-    <!-- Notificación Toast Flotante (Reemplazo elegante de alert) -->
-    <div id="toast-container" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- Barra de Navegación Superior Fija -->
-    <header id="navbar" class="fixed top-0 inset-x-0 z-40 transition-all duration-300 bg-gradient-to-b from-black/90 via-black/60 to-transparent">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 md:h-20 gap-4">
+            <!-- Controles de Servidores, Episodios e Información -->
+            <div class="p-4 sm:p-6 space-y-5">
                 
-                    <!-- Logo y Enlaces de Navegación -->
-                <div class="flex items-center gap-6 lg:gap-10">
-                    <a href="#" onclick="setFilter('all'); return false;" class="flex items-center gap-2 group">
-                        <div class="w-9 h-9 rounded-lg bg-brand-red flex items-center justify-center shadow-lg shadow-brand-red/30 group-hover:scale-105 transition-transform">
-                            <i data-lucide="play" class="w-5 h-5 text-white fill-white ml-0.5"></i>
+                <!-- Selector de Servidores + Botones Admin / Mi Lista -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-brand-border">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5 mr-1">
+                            <i data-lucide="server" class="w-3.5 h-3.5 text-brand-red"></i>
+                            Servidores:
+                        </span>
+                        <div id="server-buttons-container" class="flex flex-wrap items-center gap-2">
+                            <!-- Renderizado dinámico -->
                         </div>
+                        <a id="external-fallback-link" href="#" onclick="openPopupPlayer(event, this.href)" class="text-xs text-sky-400 hover:underline flex items-center gap-1 ml-1">
+                            <i data-lucide="external-link" class="w-3 h-3"></i> Reproducir en ventana externa
+                        </a>
+                    </div>
                         <span class="text-xl md:text-2xl font-extrabold tracking-tight text-white">
                             MORVEH<span class="text-brand-red">TV</span>
                         </span>
@@ -383,303 +384,18 @@
                         <i data-lucide="external-link" class="w-3 h-3"></i> Abrir directo
                     </a>
                 </div>
-            </div>
-
-            <!-- Controles de Servidores, Episodios e Información -->
-            <div class="p-4 sm:p-6 space-y-5">
-                
-                <!-- Selector de Servidores + Botones Admin / Mi Lista -->
-                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-brand-border">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5 mr-1">
-                            <i data-lucide="server" class="w-3.5 h-3.5 text-brand-red"></i>
-                            Servidores:
-                        </span>
-                        <div id="server-buttons-container" class="flex flex-wrap items-center gap-2">
-                            <!-- Renderizado dinámico -->
-                        </div>
-                        <a id="external-fallback-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 hover:underline flex items-center gap-1 ml-1">
-                            <i data-lucide="external-link" class="w-3 h-3"></i> Abrir enlace directo
-                        </a>
+                <!-- Aviso visual si el servidor externo rechaza la conexión en iframe -->
+                <div id="iframe-blocked-overlay" class="hidden absolute inset-0 z-10 flex-col items-center justify-center bg-brand-dark/95 p-6 text-center">
+                    <div class="w-12 h-12 rounded-full bg-brand-red/20 text-brand-red flex items-center justify-center mb-3">
+                        <i data-lucide="shield-alert" class="w-6 h-6"></i>
                     </div>
-
-                    <div class="flex items-center gap-2">
-                        <button 
-                            id="modal-edit-btn"
-                            class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-colors"
-                        >
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                            <span>Editar Iframes</span>
-                        </button>
-                        <button 
-                            id="modal-watchlist-btn"
-                            class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-colors"
-                        >
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Mi Lista</span>
-                        </button>
-                        <button 
-                            id="modal-delete-btn"
-                            class="hidden items-center justify-center p-2 rounded-xl bg-red-500/15 hover:bg-brand-red text-red-400 hover:text-white border border-red-500/30 transition-colors"
-                            title="Eliminar del catálogo"
-                        >
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Selector de Temporadas y Episodios (Solo Series) -->
-                <div id="series-controls" class="hidden space-y-3 p-4 rounded-xl bg-brand-card border border-brand-border">
-                    <div class="flex items-center justify-between gap-3">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                            <i data-lucide="tv" class="w-4 h-4 text-brand-red"></i>
-                            Episodios
-                        </span>
-                        <select 
-                            id="season-select" 
-                            onchange="handleSeasonChange()"
-                            class="bg-brand-surface border border-brand-border text-white text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand-red"
-                        >
-                            <!-- Temporadas dinámicas -->
-                        </select>
-                    </div>
-                    <div id="episodes-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
-                        <!-- Episodios dinámicos -->
-                    </div>
-                </div>
-
-                <!-- Detalles y Sinopsis -->
-                <div class="space-y-2.5">
-                    <div class="flex flex-wrap items-center gap-3 text-xs text-gray-300">
-                        <span id="modal-rating" class="flex items-center gap-1 font-bold text-amber-400">★ 8.5</span>
-                        <span>•</span>
-                        <span id="modal-year">2024</span>
-                        <span>•</span>
-                        <span id="modal-duration">HD</span>
-                        <span>•</span>
-                        <span id="modal-genre" class="text-brand-red font-medium">Género</span>
-                        <span>•</span>
-                        <span id="modal-category" class="px-2 py-0.5 rounded bg-white/5 text-gray-400">Tendencias</span>
-                    </div>
-                    <p id="modal-synopsis" class="text-sm text-gray-300 leading-relaxed">
-                        Sinopsis...
+                    <h4 class="text-base font-bold text-white mb-1">Este servidor no permite incrustarse en iframe</h4>
+                    <p class="text-xs text-gray-400 max-w-md mb-4">
+                        El proveedor del vídeo tiene bloqueada la inserción externa (<code>X-Frame-Options</code>). Puedes verlo directamente en una ventana emergente limpia o cambiar de servidor abajo.
                     </p>
-                    <p class="text-xs text-gray-400">
-                        <strong class="text-gray-300">Reparto:</strong> <span id="modal-cast">No disponible</span>
-                    </p>
-                </div>
-
-            </div>
-
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- MODAL 2: AÑADIR / EDITAR CONTENIDO DESDE TMDB + IFRAMES               -->
-    <!-- ===================================================================== -->
-    <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
-        <div class="relative w-full max-w-2xl bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto">
-            
-            <div class="flex items-center justify-between px-6 py-4 bg-brand-card border-b border-brand-border">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-brand-red/20 text-brand-red flex items-center justify-center">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    </div>
-                    <div>
-                        <h3 id="add-modal-title" class="text-base sm:text-lg font-bold text-white">Añadir desde TMDb + Iframe</h3>
-                        <p class="text-xs text-gray-400">Introduce el ID de TMDb y pega tu enlace o código &lt;iframe&gt;</p>
-                    </div>
-                </div>
-                <button onclick="closeAddModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white transition-colors">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <form id="add-content-form" onsubmit="handleAddContent(event)" class="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-                
-                <!-- PASO 1: BUSCADOR AUTOMÁTICO EN TMDB -->
-                <div class="p-4 rounded-xl bg-brand-card border border-brand-border space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-                            <i data-lucide="database" class="w-3.5 h-3.5"></i>
-                            1. Autorellenar desde TMDb
-                        </span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                        <div class="sm:col-span-4">
-                            <select id="tmdb-type-select" onchange="handleTypeSelectChange()" class="w-full px-3 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-sky-500">
-                                <option value="movie">Película</option>
-                                <option value="tv">Serie (TV)</option>
-                            </select>
-                        </div>
-                        <div class="sm:col-span-5">
-                            <input 
-                                type="text" 
-                                id="tmdb-id-input" 
-                                placeholder="ID TMDb (ej. 693134) o URL" 
-                                oninput="detectTmdbUrlInput(this.value)"
-                                class="w-full px-3.5 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-sky-500"
-                            >
-                        </div>
-                        <div class="sm:col-span-3">
-                            <button 
-                                type="button" 
-                                id="fetch-tmdb-btn"
-                                onclick="fetchFromTMDb()" 
-                                class="w-full h-full py-2.5 px-3 bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20"
-                            >
-                                <i data-lucide="download-cloud" class="w-4 h-4"></i>
-                                <span>Autorellenar</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Vista previa de metadatos cargados de TMDb -->
-                    <div id="tmdb-preview-card" class="hidden pt-2">
-                        <div class="flex gap-3.5 p-3 rounded-xl bg-brand-surface/90 border border-emerald-500/30">
-                            <img id="preview-poster" src="" alt="Póster" class="w-16 h-24 object-cover rounded-lg shrink-0 bg-brand-card">
-                            <div class="min-w-0 flex-1 space-y-1">
-                                <div class="flex items-center gap-2">
-                                    <span class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-400 rounded">TMDb OK</span>
-                                    <h4 id="preview-title" class="text-sm font-bold text-white truncate">Título</h4>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-2 text-xs text-gray-400">
-                                    <span id="preview-year">2024</span>
-                                    <span>•</span>
-                                    <span id="preview-rating" class="text-amber-400 font-semibold">★ 8.5</span>
-                                    <span>•</span>
-                                    <span id="preview-genres" class="truncate">Géneros</span>
-                                </div>
-                                <p id="preview-synopsis" class="text-xs text-gray-400 line-clamp-2 leading-relaxed"></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PASO 2: TÍTULO Y SECCIÓN -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Título (autocompletado) *</label>
-                        <input type="text" id="input-title" required placeholder="Se rellena solo con TMDb..." class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Sección del Catálogo</label>
-                        <select id="input-category" class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-brand-red">
-                            <option value="Tendencias">Tendencias</option>
-                            <option value="Películas de Acción">Películas de Acción</option>
-                            <option value="Ciencia Ficción">Ciencia Ficción</option>
-                            <option value="Series Populares">Series Populares</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- PASO 3A: IFRAME / ENLACE DIRECTO PARA PELÍCULA -->
-                <div id="movie-iframe-section" class="space-y-3 p-4 rounded-xl bg-brand-card/60 border border-brand-border">
-                    <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
-                        <i data-lucide="code" class="w-3.5 h-3.5"></i>
-                        2. Pega el enlace (Lulustream / .mp4 / .m3u8) o código &lt;iframe&gt;
-                    </span>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-300 mb-1">Servidor 1 (Principal) *</label>
-                        <textarea 
-                            id="input-embed-1" 
-                            rows="2"
-                            placeholder='Ej: https://lulustream.com/e/xxxx o <iframe src="..."></iframe> o enlace directo .mp4 / .m3u8' 
-                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
-                        ></textarea>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-300 mb-1">Servidor 2 (Opcional / Respaldo)</label>
-                        <input 
-                            type="text" 
-                            id="input-embed-2" 
-                            placeholder='Enlace o código <iframe src="..."></iframe> alternativo' 
-                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
-                        >
-                    </div>
-                </div>
-
-                <!-- PASO 3B: IFRAMES POR TEMPORADA Y EPISODIOS PARA SERIE -->
-                <div id="series-iframe-section" class="hidden space-y-3 p-4 rounded-xl bg-brand-card/60 border border-brand-border">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
-                            <i data-lucide="list-video" class="w-3.5 h-3.5"></i>
-                            2. Enlaces o &lt;iframe&gt; de los Episodios
-                        </span>
-                        <select 
-                            id="admin-season-select" 
-                            onchange="loadTmdbSeasonEpisodes(this.value)"
-                            class="bg-brand-surface border border-brand-border text-white text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand-red"
-                        >
-                            <option value="1">Temporada 1</option>
-                        </select>
-                    </div>
-
-                    <div id="admin-episodes-container" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
-                        <p class="text-xs text-gray-400 text-center py-4">
-                            Pulsa <strong>Autorellenar</strong> arriba con el ID de la serie en TMDb para cargar automáticamente todos sus capítulos.
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Botones Guardar / Cancelar -->
-                <div class="flex items-center justify-end gap-3 pt-2 border-t border-brand-border">
-                    <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-white/10 transition-colors">
-                        Cancelar
-                    </button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-brand-red hover:bg-brand-redHover text-white shadow-lg shadow-brand-red/25 transition-all">
-                        Guardar en Catálogo
-                    </button>
-                </div>
-
-            </form>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- MODAL 3: CONFIGURACIÓN DE API KEY DE TMDB Y PIN ADMIN                 -->
-    <!-- ===================================================================== -->
-    <div id="api-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
-        <div class="relative w-full max-w-md bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden">
-            <div class="flex items-center justify-between px-5 py-4 bg-brand-card border-b border-brand-border">
-                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                    <i data-lucide="settings" class="w-4 h-4 text-sky-400"></i>
-                    Ajustes de TMDb y Seguridad Admin
-                </h3>
-                <button onclick="closeApiModal()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div class="p-5 space-y-4">
-                <p class="text-xs text-gray-300 leading-relaxed">
-                    Ya tienes una API Key preconfigurada lista para usar. Si lo deseas, puedes sustituirla por tu propia <strong>Clave de API (v3 auth)</strong> de TMDb y personalizar tu PIN de administrador.
-                </p>
-                <div>
-                    <label class="block text-xs font-medium text-gray-300 mb-1">API Key TMDb (v3 auth)</label>
-                    <input 
-                        type="text" 
-                        id="tmdb-api-key-input" 
-                        placeholder="Clave API v3 de TMDb..." 
-                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white font-mono focus:outline-none focus:border-sky-500"
-                    >
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-300 mb-1">PIN de Administrador (por defecto: 1234)</label>
-                    <input 
-                        type="text" 
-                        id="admin-pin-input" 
-                        placeholder="1234" 
-                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white font-mono focus:outline-none focus:border-sky-500"
-                    >
-                </div>
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 hover:bg-white/10">
-                        Cerrar
-                    </button>
-                    <button type="button" onclick="saveTmdbApiKey()" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white">
-                        Guardar Ajustes
+                    <button type="button" onclick="openPopupPlayer()" class="px-5 py-2.5 bg-brand-red hover:bg-brand-redHover text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-brand-red/30 flex items-center gap-2 transition-all">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>Reproducir en Ventana Emergente</span>
                     </button>
                 </div>
             </div>
@@ -2007,6 +1723,23 @@
             updatePlayerIframeAndServers();
         }
 
+        function openPopupPlayer(event, url) {
+            if (event) event.preventDefault();
+            if (!url || url === '#') return;
+            const width = 960;
+            const height = 540;
+            const left = Math.max(0, (window.screen.width - width) / 2);
+            const top = Math.max(0, (window.screen.height - height) / 2);
+            const popup = window.open(
+                url,
+                'MorvehTVPlayer',
+                `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no,status=no,toolbar=no,menubar=no`
+            );
+            if (!popup) {
+                window.open(url, '_blank', 'noopener,noreferrer');
+            }
+        }
+
         function switchLuluMirror(newDomain) {
             if (!activeMedia) return;
             let servers = [];
@@ -2066,8 +1799,14 @@
             const bannerFallback = document.getElementById('iframe-fallback-banner');
             const bannerDirectLink = document.getElementById('banner-direct-link');
             const luluMirrorControls = document.getElementById('lulu-mirror-controls');
+            const blockedOverlay = document.getElementById('iframe-blocked-overlay');
             const nativeVideo = document.getElementById('native-video-player');
             const targetUrl = extractIframeSrc(servers[activeServerIndex].url);
+
+            if (blockedOverlay) {
+                blockedOverlay.classList.add('hidden');
+                blockedOverlay.classList.remove('flex');
+            }
 
             // Detectar si es un stream directo (.mp4, .m3u8, .webm) para reproducirlo nativamente sin iframe
             const isDirectStream = /\.(mp4|m3u8|webm|mkv)(\?.*)?$/i.test(targetUrl);
@@ -2113,12 +1852,55 @@
                 newIframe.setAttribute('allowfullscreen', 'true');
                 newIframe.setAttribute('frameborder', '0');
                 newIframe.setAttribute('scrolling', 'no');
+                newIframe.setAttribute('referrerpolicy', 'no-referrer');
                 newIframe.src = targetUrl;
 
                 if (oldIframe && wrapper) {
                     wrapper.replaceChild(newIframe, oldIframe);
                 }
             }
+
+            if (fallbackLink) {
+                fallbackLink.href = targetUrl;
+                fallbackLink.onclick = (e) => {
+                    e.preventDefault();
+                    openPopupPlayer(targetUrl);
+                };
+            }
+            if (bannerDirectLink) {
+                bannerDirectLink.href = targetUrl;
+                bannerDirectLink.onclick = (e) => {
+                    e.preventDefault();
+                    openPopupPlayer(targetUrl);
+                };
+            }
+            if (bannerFallback) {
+                bannerFallback.classList.toggle('hidden', !targetUrl || isDirectStream);
+            }
+
+            lucide.createIcons();
+        }
+
+        /**
+         * Abre el vídeo en una ventana emergente limpia centrada cuando el host externo
+         * bloquea la incrustación mediante cabeceras X-Frame-Options / CSP.
+         */
+        function openPopupPlayer(customUrl = null) {
+            const directLink = document.getElementById('banner-direct-link');
+            const url = customUrl || (directLink ? directLink.href : '');
+            if (!url || url === '#') return;
+
+            const width = Math.min(1100, window.screen.width - 80);
+            const height = Math.min(640, window.screen.height - 100);
+            const left = Math.max(0, (window.screen.width - width) / 2);
+            const top = Math.max(0, (window.screen.height - height) / 2);
+
+            window.open(
+                url,
+                'MorvehTVPlayer',
+                `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no,status=no,menubar=no,toolbar=no`
+            );
+        }
 
             if (fallbackLink) {
                 fallbackLink.href = targetUrl;
