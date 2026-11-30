@@ -579,14 +579,14 @@
                     <div id="movie-iframe-section" class="space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
                         <span class="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
                             <i data-lucide="code-2" class="w-4 h-4 text-brand-red"></i>
-                            2. Pega el código &lt;iframe&gt; o enlace embed
+                            2. Pega el enlace (Lulustream, Streamwish, Filemoon...) o código &lt;iframe&gt;
                         </span>
                         <div>
                             <label class="block text-xs font-medium text-gray-400 mb-1">Servidor 1 (Principal) *</label>
                             <textarea 
                                 id="input-embed-1" 
                                 rows="2"
-                                placeholder='<iframe src="https://..." width="640" height="360" frameborder="0" allowfullscreen></iframe>' 
+                                placeholder='https://lulustream.com/e/xxxxxx o <iframe src="https://lulustream.com/e/xxxxxx" ...></iframe>' 
                                 class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
                             ></textarea>
                         </div>
@@ -595,7 +595,7 @@
                             <textarea 
                                 id="input-embed-2" 
                                 rows="2"
-                                placeholder='<iframe src="https://..." allowfullscreen></iframe>' 
+                                placeholder='https://luluvdo.com/d/xxxxxx o <iframe src="https://..." allowfullscreen></iframe>' 
                                 class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
                             ></textarea>
                         </div>
@@ -1024,51 +1024,82 @@
         ];
 
         // =====================================================================
-        // ESTADO GLOBAL
+        // PARSER DE CÓDIGO <IFRAME> Y ENLACES DE STREAMING (LULUSTREAM, ETC.)
         // =====================================================================
-        let catalog = [];
-        let watchlist = [];
-        let tmdbApiKey = '';
-        let adminPin = '1234';
-        let isAdminMode = false;
-        let currentFilter = 'all';
-        let searchQuery = '';
+        /**
+         * Extrae y normaliza enlaces de servidores de streaming para que funcionen
+         * siempre dentro del <iframe>:
+         * - Lulustream / Luluvdo / Luluvid: convierte /d/ID, /f/ID, /w/ID, /v/ID -> /e/ID
+         * - Streamwish / Filemoon / Vidhide / Doodstream / Voe / Mixdrop: normaliza rutas de reproducción
+         * - También extrae el atributo src="..." si se pega una etiqueta <iframe> completa.
+         */
+        function extractIframeSrc(rawInput) {
+            if (!rawInput) return '';
+            let value = rawInput.trim();
 
-        // Estado del reproductor
-        let activeMedia = null;
-        let activeSeasonIndex = 0;
-        let activeEpisodeIndex = 0;
-        let activeServerIndex = 0;
+            // 1. Si contiene etiqueta <iframe ... src="...">
+            if (value.toLowerCase().includes('<iframe')) {
+                const srcMatch = value.match(/src\s*=\s*["']([^"']+)["']/i);
+                if (srcMatch && srcMatch[1]) {
+                    value = srcMatch[1].trim();
+                }
+            }
 
-        // Estado temporal del formulario TMDb
-        let fetchedTmdbDraft = null;
-        let editingMediaId = null;
+            // 2. Añadir protocolo https:// si el usuario pegó el dominio sin protocolo
+            if (/^(lulustream|luluvdo|luluvid|streamwish|filemoon|vidhide|dood|voe|mixdrop)/i.test(value)) {
+                value = 'https://' + value;
+            }
 
-        // Estado de Autenticación de Usuarios
-        let registeredUsers = [];
-        let currentUser = null;
-        let inviteCodes = [];
-        let requireInviteCode = false;
-        let pendingPostAuthAction = null;
+            // 3. Normalizar Lulustream y sus espejos (lulustream.com, luluvdo.com, luluvid.com)
+            // Convierte enlaces de descarga/vista (/d/id, /f/id, /w/id, /v/id) a formato embed (/e/id)
+            const luluMatch = value.match(/^(https?:\/\/(?:www\.)?(?:lulustream|luluvdo|luluvid)\.[a-z0-9.-]+)\/(?:d|f|w|v|embed)\/([a-zA-Z0-9_-]+)/i);
+            if (luluMatch) {
+                return `${luluMatch[1]}/e/${luluMatch[2]}`;
+            }
 
-        // =====================================================================
-        // INICIALIZACIÓN Y SINCRONIZACIÓN CON ./catalog.json
-        // =====================================================================
-        async function initApp() {
-            tmdbApiKey = localStorage.getItem('morvehtv_tmdb_key') || DEFAULT_TMDB_KEY;
-            adminPin = localStorage.getItem('morvehtv_admin_pin') || '1234';
-            updateApiStatusIndicator();
-            initAuthSystem();
+            // 4. Normalizar hosts compatibles basados en XFileSharing (Streamwish, Filemoon, Vidhide, etc.)
+            const xfsMatch = value.match(/^(https?:\/\/(?:www\.)?(?:streamwish|filemoon|vidhide|guccihide|ahvsh|uqload|upstream)\.[a-z0-9.-]+)\/(?:d|f|w|v)\/([a-zA-Z0-9_-]+)/i);
+            if (xfsMatch) {
+                return `${xfsMatch[1]}/e/${xfsMatch[2]}`;
+            }
 
-            // 1. Cargar catálogo público compartido desde ./catalog.json (si está subido a GitHub)
-            let remoteItems = null;
-            try {
-                const res = await fetch(`./catalog.json?v=${Date.now()}`, { cache: 'no-store' });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data) && data.length > 0) {
-                        remoteItems = data;
-                    }
+            // 5. Normalizar Doodstream (/d/id -> /e/id)
+            const doodMatch = value.match(/^(https?:\/\/(?:www\.)?(?:dood|d000d|ds2play|doodstream)\.[a-z0-9.-]+)\/d\/([a-zA-Z0-9_-]+)/i);
+            if (doodMatch) {
+                return `${doodMatch[1]}/e/${doodMatch[2]}`;
+            }
+
+            // 6. Normalizar URLs estándar de YouTube
+            const ytMatch = value.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
+            }
+
+            // 7. Normalizar URLs estándar de Vimeo
+            const vimeoMatch = value.match(/vimeo\.com\/(\d+)/);
+            if (vimeoMatch && vimeoMatch[1] && !value.includes('player.vimeo.com')) {
+                return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
+            }
+
+            return value;
+        }
+
+        /**
+         * Detecta el nombre del servidor automáticamente a partir del enlace
+         */
+        function detectServerLabel(url, fallbackLabel) {
+            if (!url) return fallbackLabel;
+            const lower = url.toLowerCase();
+            if (lower.includes('lulu')) return 'Lulustream HD';
+            if (lower.includes('streamwish') || lower.includes('wish')) return 'Streamwish';
+            if (lower.includes('filemoon')) return 'Filemoon';
+            if (lower.includes('vidhide')) return 'Vidhide';
+            if (lower.includes('dood') || lower.includes('ds2play')) return 'Doodstream';
+            if (lower.includes('voe')) return 'VOE';
+            if (lower.includes('mixdrop')) return 'Mixdrop';
+            if (lower.includes('youtube') || lower.includes('youtu.be')) return 'YouTube';
+            return fallbackLabel;
+        }
                 }
             } catch (e) {
                 // Sin catalog.json remoto todavía; se usará almacenamiento local o base
@@ -1521,7 +1552,7 @@
 
             const extracted = extractIframeSrc(rawVal);
             if (extracted) {
-                ep.servers = [{ name: 'Servidor 1', url: extracted }];
+                ep.servers = [{ name: detectServerLabel(extracted, 'Servidor 1'), url: extracted }];
             } else {
                 ep.servers = [];
             }
@@ -2003,7 +2034,12 @@
             // Actualizar dinámicamente el src del iframe y el enlace directo de respaldo
             const iframe = document.getElementById('video-iframe');
             const fallbackLink = document.getElementById('external-fallback-link');
-            const targetUrl = servers[activeServerIndex].url;
+            const targetUrl = extractIframeSrc(servers[activeServerIndex].url);
+
+            // Ajustar referrerpolicy dinámicamente: servidores como Lulustream requieren no-referrer
+            const isThirdPartyHost = /lulu|streamwish|filemoon|vidhide|dood|voe|mixdrop/i.test(targetUrl);
+            iframe.setAttribute('referrerpolicy', isThirdPartyHost ? 'no-referrer' : 'origin');
+
             if (iframe.src !== targetUrl) {
                 iframe.src = targetUrl;
             }
@@ -2013,53 +2049,282 @@
 
             lucide.createIcons();
         }
+                const servers = [{ name: detectServerLabel(src1, 'Servidor 1 (Principal)'), url: src1 }];
+                if (src2) {
+                    servers.push({ name: detectServerLabel(src2, 'Servidor 2 (Alternativo)'), url: src2 });
+                }
+                mediaItem.servers = servers;
+                delete mediaItem.seasons;
+            }
+
+            if (editingMediaId) {
+                const idx = catalog.findIndex(item => item.id === editingMediaId);
+                if (idx !== -1) catalog[idx] = mediaItem;
+            } else {
+                catalog.unshift(mediaItem);
+            }
+
+            saveCatalogToStorage();
+            closeAddModal();
+            setFilter('all');
+            showToast(`"${title}" guardado correctamente`, 'success');
+        }
 
         // =====================================================================
-        // GESTIÓN DE "MI LISTA" (WATCHLIST)
+        // SISTEMA DE REGISTRO, LOGIN Y CONTROL DE INVITACIONES
         // =====================================================================
-        function toggleWatchlist(mediaId) {
-            if (!currentUser) {
-                openAuthModal('login', () => toggleWatchlist(mediaId));
+        function initAuthSystem() {
+            try {
+                registeredUsers = JSON.parse(localStorage.getItem('morvehtv_users_v1') || '[]');
+                inviteCodes = JSON.parse(localStorage.getItem('morvehtv_invites_v1') || '["MORVEH-VIP"]');
+                requireInviteCode = localStorage.getItem('morvehtv_require_invite') === 'true';
+                const savedSession = localStorage.getItem('morvehtv_current_user');
+                if (savedSession) {
+                    currentUser = JSON.parse(savedSession);
+                }
+            } catch (e) {
+                registeredUsers = [];
+                currentUser = null;
+            }
+            updateHeaderAuthUI();
+        }
+
+        function getWatchlistStorageKey() {
+            return currentUser ? `morvehtv_watchlist_${currentUser.id}` : 'morvehtv_watchlist_guest';
+        }
+
+        function loadUserWatchlist() {
+            try {
+                watchlist = JSON.parse(localStorage.getItem(getWatchlistStorageKey()) || '[]');
+            } catch (e) {
+                watchlist = [];
+            }
+        }
+
+        function updateHeaderAuthUI() {
+            const loginBtn = document.getElementById('header-login-btn');
+            const profileBox = document.getElementById('header-user-profile');
+            const avatar = document.getElementById('header-user-avatar');
+            const nameEl = document.getElementById('header-user-name');
+
+            if (currentUser) {
+                loginBtn.classList.add('hidden');
+                profileBox.classList.remove('hidden');
+                profileBox.classList.add('flex');
+                avatar.textContent = (currentUser.username || 'U').charAt(0).toUpperCase();
+                nameEl.textContent = currentUser.username;
+            } else {
+                loginBtn.classList.remove('hidden');
+                profileBox.classList.add('hidden');
+                profileBox.classList.remove('flex');
+            }
+        }
+
+        function openAuthModal(tab = 'login', postAction = null) {
+            pendingPostAuthAction = postAction;
+            switchAuthTab(tab);
+
+            const inviteHint = document.getElementById('reg-invite-label-hint');
+            const inviteInput = document.getElementById('reg-invite-code');
+            if (requireInviteCode) {
+                inviteHint.textContent = '(Obligatorio)';
+                inviteHint.className = 'text-brand-red font-semibold';
+                inviteInput.required = true;
+            } else {
+                inviteHint.textContent = '(Opcional)';
+                inviteHint.className = 'text-gray-500';
+                inviteInput.required = false;
+            }
+
+            const modal = document.getElementById('auth-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingPostAuthAction = null;
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const loginBtn = document.getElementById('tab-login-btn');
+            const regBtn = document.getElementById('tab-register-btn');
+
+            if (tab === 'register') {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                regBtn.classList.add('bg-brand-red', 'text-white');
+                regBtn.classList.remove('text-gray-400');
+                loginBtn.classList.remove('bg-brand-red', 'text-white');
+                loginBtn.classList.add('text-gray-400');
+            } else {
+                regForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                loginBtn.classList.add('bg-brand-red', 'text-white');
+                loginBtn.classList.remove('text-gray-400');
+                regBtn.classList.remove('bg-brand-red', 'text-white');
+                regBtn.classList.add('text-gray-400');
+            }
+        }
+
+        function completeUserLogin(user) {
+            currentUser = user;
+            localStorage.setItem('morvehtv_current_user', JSON.stringify(user));
+            loadUserWatchlist();
+            updateWatchlistBadge();
+            updateHeaderAuthUI();
+            renderHero();
+            renderCatalog();
+
+            const actionToRun = pendingPostAuthAction;
+            closeAuthModal();
+            showToast(`Bienvenido, ${user.username}`, 'success');
+            if (typeof actionToRun === 'function') {
+                actionToRun();
+            }
+        }
+
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const identifier = document.getElementById('login-identifier').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+
+            const user = registeredUsers.find(u =>
+                (u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier) &&
+                u.password === password
+            );
+
+            if (!user) {
+                showToast('Usuario o contraseña incorrectos', 'info');
+                return;
+            }
+            completeUserLogin(user);
+        }
+
+        function handleRegisterSubmit(event) {
+            event.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const password = document.getElementById('reg-password').value;
+            const code = document.getElementById('reg-invite-code').value.trim().toUpperCase();
+
+            if (requireInviteCode && !inviteCodes.includes(code)) {
+                showToast('Código de invitación inválido o caducado', 'info');
                 return;
             }
 
-            const index = watchlist.indexOf(mediaId);
-            if (index === -1) {
-                watchlist.push(mediaId);
-                showToast('Añadido a Mi Lista', 'success');
-            } else {
-                watchlist.splice(index, 1);
-                showToast('Eliminado de Mi Lista', 'info');
+            const exists = registeredUsers.some(u => u.email === email || u.username.toLowerCase() === username.toLowerCase());
+            if (exists) {
+                showToast('Ese usuario o correo ya está registrado', 'info');
+                return;
             }
 
-            localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(watchlist));
+            const newUser = {
+                id: 'usr-' + Date.now(),
+                username,
+                email,
+                password,
+                createdAt: new Date().toLocaleDateString('es-ES')
+            };
+
+            registeredUsers.push(newUser);
+            localStorage.setItem('morvehtv_users_v1', JSON.stringify(registeredUsers));
+            completeUserLogin(newUser);
+        }
+
+        function loginDemoUser() {
+            completeUserLogin({
+                id: 'usr-demo',
+                username: 'InvitadoVIP',
+                email: 'demo@morvehtv.es'
+            });
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            localStorage.removeItem('morvehtv_current_user');
+            watchlist = [];
             updateWatchlistBadge();
+            updateHeaderAuthUI();
+            if (currentFilter === 'watchlist') setFilter('all');
+            renderHero();
             renderCatalog();
-            if (activeMedia && activeMedia.id === mediaId) {
-                updateModalWatchlistButton();
-            }
+            showToast('Has cerrado sesión', 'info');
         }
 
-        function updateWatchlistBadge() {
-            const badge = document.getElementById('watchlist-badge');
-            if (watchlist.length > 0) {
-                badge.textContent = watchlist.length;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
+        function openUsersAdminModal() {
+            document.getElementById('invite-only-toggle').checked = requireInviteCode;
+            renderUsersAdminLists();
+            const modal = document.getElementById('users-admin-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
         }
 
-        function updateModalWatchlistButton() {
-            if (!activeMedia) return;
-            const btn = document.getElementById('modal-watchlist-btn');
-            const isInList = watchlist.includes(activeMedia.id);
-            
-            btn.innerHTML = isInList
-                ? `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i><span>En Mi Lista</span>`
-                : `<i data-lucide="plus" class="w-4 h-4"></i><span>Mi Lista</span>`;
-            
-            btn.onclick = () => toggleWatchlist(activeMedia.id);
+        function closeUsersAdminModal() {
+            const modal = document.getElementById('users-admin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleInviteOnlySetting(enabled) {
+            requireInviteCode = enabled;
+            localStorage.setItem('morvehtv_require_invite', enabled ? 'true' : 'false');
+            showToast(enabled ? 'Registro restringido a invitaciones' : 'Registro abierto activado', 'success');
+        }
+
+        function generateInviteCode() {
+            const randomPart = Math.random().toString(36).substring(2, 6).toUpperCase();
+            const newCode = `MORVEH-${randomPart}`;
+            inviteCodes.push(newCode);
+            localStorage.setItem('morvehtv_invites_v1', JSON.stringify(inviteCodes));
+            renderUsersAdminLists();
+            showToast(`Código generado: ${newCode}`, 'success');
+        }
+
+        function removeInviteCode(code) {
+            inviteCodes = inviteCodes.filter(c => c !== code);
+            localStorage.setItem('morvehtv_invites_v1', JSON.stringify(inviteCodes));
+            renderUsersAdminLists();
+        }
+
+        function deleteRegisteredUser(userId) {
+            registeredUsers = registeredUsers.filter(u => u.id !== userId);
+            localStorage.setItem('morvehtv_users_v1', JSON.stringify(registeredUsers));
+            renderUsersAdminLists();
+            showToast('Usuario eliminado', 'info');
+        }
+
+        function renderUsersAdminLists() {
+            const codesContainer = document.getElementById('invite-codes-list');
+            codesContainer.innerHTML = inviteCodes.length === 0
+                ? `<span class="text-xs text-gray-500">No hay códigos activos.</span>`
+                : inviteCodes.map(code => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-surface border border-brand-border text-xs font-mono text-sky-400">
+                        ${code}
+                        <button type="button" onclick="removeInviteCode('${code}')" class="text-gray-400 hover:text-red-400">×</button>
+                    </span>
+                `).join('');
+
+            const usersContainer = document.getElementById('registered-users-list');
+            usersContainer.innerHTML = registeredUsers.length === 0
+                ? `<p class="text-xs text-gray-500 py-3 text-center">Aún no hay usuarios registrados.</p>`
+                : registeredUsers.map(u => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-brand-card border border-brand-border">
+                        <div>
+                            <p class="text-xs font-bold text-white">${u.username}</p>
+                            <p class="text-[11px] text-gray-400">${u.email} • Alta: ${u.createdAt || 'Hoy'}</p>
+                        </div>
+                        <button type="button" onclick="deleteRegisteredUser('${u.id}')" class="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-white/5">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `).join('');
             lucide.createIcons();
         }
 
