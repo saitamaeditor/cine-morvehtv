@@ -110,7 +110,24 @@
                     </a>
 
                     <!-- Navegación Desktop -->
-                <!-- Buscador y Controles de Administración -->
+                    <nav class="hidden md:flex items-center gap-1">
+                        <button data-nav="all" onclick="setFilter('all')" class="nav-btn active px-3.5 py-2 rounded-xl text-sm font-medium text-white bg-white/10 transition-colors">
+                            Inicio
+                        </button>
+                        <button data-nav="movie" onclick="setFilter('movie')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
+                            Películas
+                        </button>
+                        <button data-nav="series" onclick="setFilter('series')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
+                            Series
+                        </button>
+                        <button data-nav="watchlist" onclick="setFilter('watchlist')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
+                            <span>Mi Lista</span>
+                            <span id="watchlist-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-brand-red text-white rounded-full">0</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Buscador, Cuenta de Usuario y Controles de Administración -->
                 <div class="flex items-center gap-2 sm:gap-3">
                     <!-- Buscador en tiempo real -->
                     <div class="relative flex items-center">
@@ -119,11 +136,39 @@
                             type="text" 
                             id="search-input" 
                             placeholder="Buscar título, género..." 
-                            class="w-32 sm:w-48 lg:w-64 pl-9 pr-8 py-2 bg-brand-surface/90 border border-brand-border rounded-xl text-sm text-white placeholder-gray-400 focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red transition-all"
+                            class="w-28 sm:w-44 lg:w-60 pl-9 pr-8 py-2 bg-brand-surface/90 border border-brand-border rounded-xl text-sm text-white placeholder-gray-400 focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red transition-all"
                         >
                         <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 text-gray-400 hover:text-white">
                             <i data-lucide="x" class="w-4 h-4"></i>
                         </button>
+                    </div>
+
+                    <!-- Botón Iniciar Sesión / Perfil Usuario -->
+                    <div id="user-auth-area" class="flex items-center">
+                        <button 
+                            onclick="openAuthModal('login')" 
+                            id="header-login-btn"
+                            class="flex items-center gap-1.5 px-3 py-2 bg-brand-red hover:bg-brand-redHover text-white text-xs sm:text-sm font-semibold rounded-xl shadow-lg shadow-brand-red/20 transition-all whitespace-nowrap"
+                        >
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                            <span>Entrar</span>
+                        </button>
+
+                        <div id="header-user-profile" class="hidden items-center gap-2 bg-brand-card border border-brand-border pl-2.5 pr-1.5 py-1 rounded-xl">
+                            <div id="header-user-avatar" class="w-6 h-6 rounded-lg bg-brand-red text-white text-xs font-bold flex items-center justify-center uppercase">
+                                U
+                            </div>
+                            <span id="header-user-name" class="hidden sm:inline text-xs font-semibold text-gray-200 max-w-[90px] truncate">
+                                Usuario
+                            </span>
+                            <button 
+                                onclick="logoutUser()" 
+                                class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                                title="Cerrar sesión"
+                            >
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Botón Modo Admin (Candado discreto para visitantes, activo para el dueño) -->
@@ -138,6 +183,15 @@
 
                     <!-- Controles visibles solo en Modo Admin -->
                     <div id="admin-toolbar" class="hidden items-center gap-2">
+                        <button 
+                            onclick="openUsersAdminModal()" 
+                            class="flex items-center gap-1.5 px-2.5 py-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-200 text-xs font-medium rounded-xl transition-all whitespace-nowrap"
+                            title="Gestionar usuarios registrados y códigos de invitación"
+                        >
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-sky-400"></i>
+                            <span class="hidden lg:inline">Usuarios</span>
+                        </button>
+
                         <button 
                             onclick="openApiModal()" 
                             id="api-status-btn"
@@ -475,6 +529,101 @@
                             >
                         </div>
                         <!-- Botón Fetch -->
+                        <div class="sm:col-span-3">
+                            <button 
+                                type="button" 
+                                id="fetch-tmdb-btn"
+                                onclick="fetchFromTMDb()" 
+                                class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20"
+                            >
+                                <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                                <span>Autorellenar</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vista Previa de Datos Descargados de TMDb -->
+                    <div id="tmdb-preview-card" class="hidden pt-3 border-t border-brand-border/70 flex items-start gap-3.5">
+                        <img id="preview-poster" src="" alt="Poster" class="w-16 h-24 object-cover rounded-lg border border-white/10 shrink-0">
+                        <div class="space-y-1 min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <h4 id="preview-title" class="text-sm font-bold text-white truncate">Título</h4>
+                                <span id="preview-year" class="text-xs text-gray-400">2024</span>
+                                <span id="preview-rating" class="text-xs font-bold text-amber-400">★ 8.5</span>
+                            </div>
+                            <p id="preview-genres" class="text-xs text-brand-red font-medium truncate">Géneros</p>
+                            <p id="preview-synopsis" class="text-xs text-gray-400 line-clamp-2">Sinopsis...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paso 2: Formulario Principal (Título editable, Categoría y Código Iframe) -->
+                <form id="add-content-form" onsubmit="handleAddContent(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">Título (Autorellenado por TMDb) *</label>
+                            <input type="text" id="input-title" required placeholder="Ej: Dune: Parte Dos" class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1.5">Sección del Catálogo</label>
+                            <select id="input-category" class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-brand-red">
+                                <option value="Tendencias">Tendencias</option>
+                                <option value="Películas de Acción">Películas de Acción</option>
+                                <option value="Ciencia Ficción">Ciencia Ficción</option>
+                                <option value="Series Populares">Series Populares</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE IFRAME PARA PELÍCULAS -->
+                    <div id="movie-iframe-section" class="space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                            <i data-lucide="code-2" class="w-4 h-4 text-brand-red"></i>
+                            2. Pega el código &lt;iframe&gt; o enlace embed
+                        </span>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Servidor 1 (Principal) *</label>
+                            <textarea 
+                                id="input-embed-1" 
+                                rows="2"
+                                placeholder='<iframe src="https://..." width="640" height="360" frameborder="0" allowfullscreen></iframe>' 
+                                class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                            ></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Servidor 2 (Opcional - Español / Alternativo)</label>
+                            <textarea 
+                                id="input-embed-2" 
+                                rows="2"
+                                placeholder='<iframe src="https://..." allowfullscreen></iframe>' 
+                                class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                            ></textarea>
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE IFRAME PARA SERIES (TEMPORADAS Y EPISODIOS DE TMDB) -->
+                    <div id="series-iframe-section" class="hidden space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                                <i data-lucide="layers" class="w-4 h-4 text-brand-red"></i>
+                                2. Pega el código &lt;iframe&gt; por episodio
+                            </span>
+                            <select 
+                                id="admin-season-select" 
+                                onchange="loadTmdbSeasonEpisodes(this.value)"
+                                class="bg-brand-surface border border-brand-border text-white text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-brand-red"
+                            >
+                                <option value="1">Temporada 1</option>
+                            </select>
+                        </div>
+
+                        <div id="admin-episodes-container" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                            <p class="text-xs text-gray-400 text-center py-4">
+                                Pulsa <strong>Autorellenar</strong> arriba con el ID de la serie en TMDb para cargar automáticamente todos sus capítulos.
+                            </p>
+                        </div>
+                    </div>
+
                     <div class="flex items-center justify-between gap-3 pt-3 border-t border-brand-border">
                         <p class="text-[11px] text-gray-400 hidden sm:block">
                             Tras guardar, pulsa <strong>Publicar JSON</strong> arriba y súbelo a GitHub para que lo vean todos los usuarios.
@@ -573,7 +722,199 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- LÓGICA DE APLICACIÓN JAVASCRIPT (TMDB + CATALOG.JSON + IFRAME PARSER) -->
+    <!-- MODAL 5: REGISTRO E INICIO DE SESIÓN PARA VER EL CONTENIDO            -->
+    <!-- ===================================================================== -->
+    <div id="auth-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/90 backdrop-blur-md p-4 overflow-y-auto">
+        <div class="relative w-full max-w-md bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto">
+            <div class="flex items-center justify-between px-6 py-4 bg-brand-card border-b border-brand-border">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-red flex items-center justify-center shadow-md shadow-brand-red/30">
+                        <i data-lucide="play" class="w-4 h-4 text-white fill-white ml-0.5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Acceso a MorvehTV</h3>
+                        <p id="auth-subtitle" class="text-xs text-gray-400">Inicia sesión o regístrate gratis para reproducir</p>
+                    </div>
+                </div>
+                <button onclick="closeAuthModal()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Pestañas Login / Registro -->
+            <div class="grid grid-cols-2 bg-brand-card/50 border-b border-brand-border p-1.5 gap-1.5">
+                <button 
+                    type="button" 
+                    id="tab-login-btn" 
+                    onclick="switchAuthTab('login')" 
+                    class="py-2 rounded-xl text-xs font-bold bg-brand-red text-white transition-all"
+                >
+                    Iniciar Sesión
+                </button>
+                <button 
+                    type="button" 
+                    id="tab-register-btn" 
+                    onclick="switchAuthTab('register')" 
+                    class="py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white transition-all"
+                >
+                    Crear Cuenta
+                </button>
+            </div>
+
+            <!-- Formulario Iniciar Sesión -->
+            <form id="login-form" onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Correo electrónico o Usuario</label>
+                    <input 
+                        type="text" 
+                        id="login-identifier" 
+                        required 
+                        placeholder="tu@email.com o usuario" 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Contraseña</label>
+                    <input 
+                        type="password" 
+                        id="login-password" 
+                        required 
+                        placeholder="••••••••" 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold bg-brand-red hover:bg-brand-redHover text-white shadow-lg shadow-brand-red/25 transition-all">
+                    Entrar y Ver Contenido
+                </button>
+
+                <div class="pt-3 border-t border-brand-border/70 flex flex-col gap-2">
+                    <button 
+                        type="button" 
+                        onclick="loginDemoUser()" 
+                        class="w-full py-2.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-gray-200 border border-white/10 transition-all flex items-center justify-center gap-1.5"
+                    >
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span>Acceso Demo Rápido (1 clic)</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Formulario Crear Cuenta -->
+            <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Nombre de usuario *</label>
+                    <input 
+                        type="text" 
+                        id="reg-username" 
+                        required 
+                        minlength="3"
+                        placeholder="Ej: CinefiloES" 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Correo electrónico *</label>
+                    <input 
+                        type="email" 
+                        id="reg-email" 
+                        required 
+                        placeholder="nombre@correo.com" 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">Contraseña (mínimo 4 caracteres) *</label>
+                    <input 
+                        type="password" 
+                        id="reg-password" 
+                        required 
+                        minlength="4"
+                        placeholder="••••••••" 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <div id="reg-invite-wrapper">
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">
+                        Código de Invitación <span id="reg-invite-label-hint" class="text-gray-500">(Opcional)</span>
+                    </label>
+                    <input 
+                        type="text" 
+                        id="reg-invite-code" 
+                        placeholder="MORVEH-XXXX" 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white font-mono uppercase placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold bg-brand-red hover:bg-brand-redHover text-white shadow-lg shadow-brand-red/25 transition-all">
+                    Registrarme y Entrar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 6: PANEL DE GESTIÓN DE USUARIOS E INVITACIONES (MODO ADMIN)     -->
+    <!-- ===================================================================== -->
+    <div id="users-admin-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto">
+        <div class="relative w-full max-w-2xl bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto">
+            <div class="flex items-center justify-between px-6 py-4 bg-brand-card border-b border-brand-border">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Gestión de Usuarios y Registro</h3>
+                        <p class="text-xs text-gray-400">Controla quién puede registrarse y ver el contenido</p>
+                    </div>
+                </div>
+                <button onclick="closeUsersAdminModal()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- Control de Modo de Registro (Abierto vs Solo con Invitación) -->
+                <div class="p-4 rounded-xl bg-brand-card border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h4 class="text-sm font-bold text-white">Registro solo con Código de Invitación</h4>
+                        <p class="text-xs text-gray-400">Si lo activas, nadie podrá registrarse sin un código generado por ti.</p>
+                    </div>
+                    <label class="inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" id="invite-only-toggle" onchange="toggleInviteOnlySetting(this.checked)" class="sr-only peer">
+                        <div class="relative w-11 h-6 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-red"></div>
+                    </label>
+                </div>
+
+                <!-- Generador de Códigos de Invitación -->
+                <div class="p-4 rounded-xl bg-brand-card/60 border border-brand-border space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Códigos de Invitación Activos</span>
+                        <button 
+                            type="button" 
+                            onclick="generateInviteCode()" 
+                            class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors"
+                        >
+                            <i data-lucide="key" class="w-3.5 h-3.5"></i>
+                            <span>Generar Código</span>
+                        </button>
+                    </div>
+                    <div id="invite-codes-list" class="flex flex-wrap gap-2">
+                        <!-- Renderizado dinámico -->
+                    </div>
+                </div>
+
+                <!-- Lista de Usuarios Registrados -->
+                <div class="space-y-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Usuarios Registrados</span>
+                    <div id="registered-users-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        <!-- Renderizado dinámico -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE APLICACIÓN JAVASCRIPT (TMDB + CATALOG.JSON + AUTH GATE)     -->
     <!-- ===================================================================== -->
     <script>
         const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
@@ -703,6 +1044,13 @@
         let fetchedTmdbDraft = null;
         let editingMediaId = null;
 
+        // Estado de Autenticación de Usuarios
+        let registeredUsers = [];
+        let currentUser = null;
+        let inviteCodes = [];
+        let requireInviteCode = false;
+        let pendingPostAuthAction = null;
+
         // =====================================================================
         // INICIALIZACIÓN Y SINCRONIZACIÓN CON ./catalog.json
         // =====================================================================
@@ -710,25 +1058,9 @@
             tmdbApiKey = localStorage.getItem('morvehtv_tmdb_key') || DEFAULT_TMDB_KEY;
             adminPin = localStorage.getItem('morvehtv_admin_pin') || '1234';
             updateApiStatusIndicator();
+            initAuthSystem();
 
-            // Comprobar si entra con ?admin=1 o sesión admin previa
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('admin') === '1' || sessionStorage.getItem('morvehtv_admin_unlocked') === 'true') {
-                setAdminMode(true, false);
-            }
-
-            // 1. Cargar datos locales si existen
-            let localItems = [];
-            const savedCatalog = localStorage.getItem('morvehtv_catalog_v1');
-            if (savedCatalog) {
-                try {
-                    localItems = JSON.parse(savedCatalog);
-                } catch (e) {
-                    localItems = [];
-                }
-            }
-
-            // 2. Intentar cargar ./catalog.json público desde el mismo repositorio GitHub
+            // 1. Cargar catálogo público compartido desde ./catalog.json (si está subido a GitHub)
             let remoteItems = null;
             try {
                 const res = await fetch(`./catalog.json?v=${Date.now()}`, { cache: 'no-store' });
@@ -738,8 +1070,20 @@
                         remoteItems = data;
                     }
                 }
-            } catch (err) {
-                // Si aún no se ha subido catalog.json al repo, continúa sin errores
+            } catch (e) {
+                // Sin catalog.json remoto todavía; se usará almacenamiento local o base
+            }
+
+            // 2. Cargar cambios locales guardados en el navegador
+            let localItems = [];
+            try {
+                const savedCatalog = localStorage.getItem('morvehtv_catalog_v1');
+                if (savedCatalog) {
+                    const parsed = JSON.parse(savedCatalog);
+                    if (Array.isArray(parsed)) localItems = parsed;
+                }
+            } catch (e) {
+                localItems = [];
             }
 
             // 3. Combinar catálogo público con ediciones locales del administrador
@@ -754,34 +1098,39 @@
                 catalog = [...DEFAULT_CATALOG];
             }
 
-            const savedWatchlist = localStorage.getItem('morvehtv_watchlist');
-            if (savedWatchlist) {
-                try {
-                    watchlist = JSON.parse(savedWatchlist);
-                } catch (e) {
-                    watchlist = [];
-                }
+            loadUserWatchlist();
+            updateWatchlistBadge();
+
+            // Detectar modo administrador por URL (?admin=1) o sesión activa
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('admin') === '1' || sessionStorage.getItem('morvehtv_admin_unlocked') === 'true') {
+                setAdminMode(true, false);
             }
 
+            // Eventos de búsqueda y scroll
             const searchInput = document.getElementById('search-input');
-            searchInput.addEventListener('input', (e) => {
-                searchQuery = e.target.value.trim().toLowerCase();
-                document.getElementById('clear-search').classList.toggle('hidden', searchQuery === '');
-                renderCatalog();
-            });
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    searchQuery = e.target.value.trim().toLowerCase();
+                    const clearBtn = document.getElementById('clear-search');
+                    if (clearBtn) {
+                        clearBtn.classList.toggle('hidden', searchQuery === '');
+                    }
+                    renderHero();
+                    renderCatalog();
+                });
+            }
 
             window.addEventListener('scroll', () => {
                 const navbar = document.getElementById('navbar');
+                if (!navbar) return;
                 if (window.scrollY > 30) {
-                    navbar.classList.add('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
-                    navbar.classList.remove('bg-gradient-to-b');
+                    navbar.classList.add('bg-brand-dark/95', 'backdrop-blur-md', 'border-b', 'border-brand-border/60');
                 } else {
-                    navbar.classList.remove('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
-                    navbar.classList.add('bg-gradient-to-b');
+                    navbar.classList.remove('bg-brand-dark/95', 'backdrop-blur-md', 'border-b', 'border-brand-border/60');
                 }
             });
 
-            updateWatchlistBadge();
             renderHero();
             renderCatalog();
             lucide.createIcons();
@@ -1264,6 +1613,11 @@
         // FILTROS Y RENDERIZADO DEL CATÁLOGO
         // =====================================================================
         function setFilter(filter) {
+            if (filter === 'watchlist' && !currentUser) {
+                openAuthModal('login', () => setFilter('watchlist'));
+                return;
+            }
+
             currentFilter = filter;
             
             // Actualizar estilos visuales de botones de navegación
@@ -1476,6 +1830,12 @@
         // MODAL DE REPRODUCTOR IFRAME, SERVIDORES Y EPISODIOS
         // =====================================================================
         function openPlayerModal(mediaId) {
+            // Bloqueo de reproducción si el usuario no ha iniciado sesión (salvo Modo Admin activo)
+            if (!currentUser && !isAdminMode) {
+                openAuthModal('login', () => openPlayerModal(mediaId));
+                return;
+            }
+
             const media = catalog.find(item => item.id === mediaId);
             if (!media) return;
 
@@ -1487,6 +1847,14 @@
             // Rellenar metadatos del modal
             document.getElementById('modal-badge').textContent = media.type === 'series' ? 'SERIE' : 'PELÍCULA';
             document.getElementById('modal-title').textContent = media.title;
+            document.getElementById('modal-rating').innerHTML = `<i data-lucide="star" class="w-4 h-4 fill-amber-400"></i> ${media.rating}`;
+            document.getElementById('modal-year').textContent = media.year;
+            document.getElementById('modal-duration').textContent = media.duration || 'HD';
+            document.getElementById('modal-genre').textContent = media.genre;
+            document.getElementById('modal-synopsis').textContent = media.synopsis;
+            document.getElementById('modal-cast').textContent = media.cast || 'No disponible';
+            document.getElementById('modal-category').textContent = media.category;
+
             // Botón de editar iframes y botón de eliminar en el reproductor (solo visibles en Modo Admin)
             const editBtn = document.getElementById('modal-edit-btn');
             if (editBtn) {
@@ -1628,6 +1996,10 @@
                     >
                         <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
                         <span>${srv.name}</span>
+                    </button>
+                `;
+            }).join('');
+
             // Actualizar dinámicamente el src del iframe y el enlace directo de respaldo
             const iframe = document.getElementById('video-iframe');
             const fallbackLink = document.getElementById('external-fallback-link');
@@ -1646,6 +2018,11 @@
         // GESTIÓN DE "MI LISTA" (WATCHLIST)
         // =====================================================================
         function toggleWatchlist(mediaId) {
+            if (!currentUser) {
+                openAuthModal('login', () => toggleWatchlist(mediaId));
+                return;
+            }
+
             const index = watchlist.indexOf(mediaId);
             if (index === -1) {
                 watchlist.push(mediaId);
@@ -1655,7 +2032,7 @@
                 showToast('Eliminado de Mi Lista', 'info');
             }
 
-            localStorage.setItem('morvehtv_watchlist', JSON.stringify(watchlist));
+            localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(watchlist));
             updateWatchlistBadge();
             renderCatalog();
             if (activeMedia && activeMedia.id === mediaId) {
@@ -1687,9 +2064,55 @@
         }
 
         // =====================================================================
-        // PANEL ADMINISTRACIÓN: AÑADIR Y ELIMINAR IFRAMES PERSONALIZADOS
+        // PANEL ADMINISTRACIÓN: AÑADIR Y EDITAR CONTENIDO TMDB + IFRAMES
         // =====================================================================
-        function openAddModal() {
+        function openAddModal(existingMedia = null) {
+            editingMediaId = existingMedia ? existingMedia.id : null;
+            fetchedTmdbDraft = existingMedia ? JSON.parse(JSON.stringify(existingMedia)) : null;
+
+            const modalTitle = document.getElementById('add-modal-title');
+            modalTitle.textContent = existingMedia ? `Editar: ${existingMedia.title}` : 'Añadir desde TMDb + Iframe';
+
+            document.getElementById('add-content-form').reset();
+            document.getElementById('tmdb-id-input').value = existingMedia?.tmdbId || '';
+            document.getElementById('tmdb-preview-card').classList.add('hidden');
+
+            if (existingMedia) {
+                document.getElementById('tmdb-type-select').value = existingMedia.type === 'series' ? 'tv' : 'movie';
+                handleTypeSelectChange();
+                document.getElementById('input-title').value = existingMedia.title;
+                document.getElementById('input-category').value = existingMedia.category;
+
+                document.getElementById('preview-poster').src = existingMedia.poster;
+                document.getElementById('preview-title').textContent = existingMedia.title;
+                document.getElementById('preview-year').textContent = existingMedia.year;
+                document.getElementById('preview-rating').textContent = `★ ${existingMedia.rating}`;
+                document.getElementById('preview-genres').textContent = existingMedia.genre;
+                document.getElementById('preview-synopsis').textContent = existingMedia.synopsis;
+                document.getElementById('tmdb-preview-card').classList.remove('hidden');
+
+                if (existingMedia.type === 'series' && Array.isArray(existingMedia.seasons)) {
+                    const seasonSelect = document.getElementById('admin-season-select');
+                    seasonSelect.innerHTML = existingMedia.seasons.map(s => `
+                        <option value="${s.seasonNumber}">Temporada ${s.seasonNumber}</option>
+                    `).join('');
+                    if (existingMedia.seasons.length > 0) {
+                        renderAdminEpisodesInputs(existingMedia.seasons[0].seasonNumber, existingMedia.seasons[0].episodes);
+                    }
+                } else {
+                    document.getElementById('input-embed-1').value = existingMedia.servers?.[0]?.url || '';
+                    document.getElementById('input-embed-2').value = existingMedia.servers?.[1]?.url || '';
+                }
+            } else {
+                document.getElementById('tmdb-type-select').value = 'movie';
+                handleTypeSelectChange();
+                document.getElementById('admin-episodes-container').innerHTML = `
+                    <p class="text-xs text-gray-400 text-center py-4">
+                        Pulsa <strong>Autorellenar</strong> arriba con el ID de la serie en TMDb para cargar automáticamente todos sus capítulos.
+                    </p>
+                `;
+            }
+
             const modal = document.getElementById('add-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1702,105 +2125,83 @@
             modal.classList.remove('flex');
             document.body.style.overflow = '';
             document.getElementById('add-content-form').reset();
-        }
-
-        function toggleSeriesFields() {
-            // Ajusta sugerencia de categoría automáticamente si se elige Serie
-            const type = document.querySelector('input[name="contentType"]:checked').value;
-            const categorySelect = document.getElementById('input-category');
-            if (type === 'series') {
-                categorySelect.value = 'Series Populares';
-            } else {
-                categorySelect.value = 'Tendencias';
-            }
-        }
-
-        /**
-         * Convierte enlaces estándar de YouTube/Vimeo a URLs embebibles si el usuario pega la URL del navegador
-         */
-        function normalizeEmbedUrl(url) {
-            if (!url) return '';
-            let cleanUrl = url.trim();
-
-            // YouTube watch?v=ID -> youtube.com/embed/ID
-            const ytMatch = cleanUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-            if (ytMatch && ytMatch[1]) {
-                return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
-            }
-
-            // Vimeo vimeo.com/ID -> player.vimeo.com/video/ID
-            const vimeoMatch = cleanUrl.match(/vimeo\.com\/(\d+)/);
-            if (vimeoMatch && vimeoMatch[1] && !cleanUrl.includes('player.vimeo.com')) {
-                return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
-            }
-
-            return cleanUrl;
+            fetchedTmdbDraft = null;
+            editingMediaId = null;
         }
 
         function handleAddContent(event) {
             event.preventDefault();
 
-            const type = document.querySelector('input[name="contentType"]:checked').value;
+            const typeSelect = document.getElementById('tmdb-type-select').value;
+            const isSeries = typeSelect === 'tv';
             const title = document.getElementById('input-title').value.trim();
-            const year = parseInt(document.getElementById('input-year').value, 10) || 2025;
             const category = document.getElementById('input-category').value;
-            const genre = document.getElementById('input-genre').value.trim();
-            const rawEmbed1 = document.getElementById('input-embed-1').value.trim();
-            const rawEmbed2 = document.getElementById('input-embed-2').value.trim();
-            const posterInput = document.getElementById('input-poster').value.trim();
-            const synopsis = document.getElementById('input-synopsis').value.trim() || 'Contenido añadido mediante reproductor iframe personalizado.';
 
-            const embed1 = normalizeEmbedUrl(rawEmbed1);
-            const embed2 = normalizeEmbedUrl(rawEmbed2);
-
-            const servers = [{ name: 'Servidor 1 (Principal)', url: embed1 }];
-            if (embed2) {
-                servers.push({ name: 'Servidor 2 (Alternativo)', url: embed2 });
-            }
-
-            const posterUrl = posterInput || `https://placehold.co/500x750/1A1D26/E50914?text=${encodeURIComponent(title)}`;
-
-            const newItem = {
-                id: 'custom-' + Date.now(),
+            const baseData = fetchedTmdbDraft || {
+                tmdbId: null,
                 title,
-                type,
-                category,
-                genre,
-                year,
-                rating: '9.0',
-                duration: type === 'series' ? '1 Temporada' : 'HD Stream',
-                cast: 'Añadido por el usuario',
-                poster: posterUrl,
-                backdrop: posterUrl,
-                synopsis,
-                isCustom: true
+                type: isSeries ? 'series' : 'movie',
+                genre: 'General',
+                year: new Date().getFullYear(),
+                rating: '8.5',
+                duration: isSeries ? '1 Temporada' : 'HD',
+                cast: 'No disponible',
+                poster: `https://placehold.co/500x750/1A1D26/E50914?text=${encodeURIComponent(title)}`,
+                backdrop: `https://placehold.co/1280x720/14161D/FFFFFF?text=${encodeURIComponent(title)}`,
+                synopsis: 'Contenido añadido al catálogo.',
+                seasons: []
             };
 
-            if (type === 'series') {
-                newItem.seasons = [
-                    {
-                        seasonNumber: 1,
-                        episodes: [
-                            {
-                                number: 1,
-                                title: 'Episodio 1 - Estreno',
-                                duration: '45m',
-                                servers: servers
-                            }
-                        ]
-                    }
-                ];
+            const mediaItem = {
+                ...baseData,
+                id: editingMediaId || (baseData.tmdbId ? `${isSeries ? 'series' : 'movie'}-${baseData.tmdbId}` : `custom-${Date.now()}`),
+                title,
+                type: isSeries ? 'series' : 'movie',
+                category
+            };
+
+            if (isSeries) {
+                const validSeasons = (baseData.seasons || []).map(s => ({
+                    seasonNumber: s.seasonNumber,
+                    episodes: (s.episodes || []).filter(ep => ep.servers && ep.servers.length > 0)
+                })).filter(s => s.episodes.length > 0);
+
+                if (validSeasons.length === 0) {
+                    showToast('Pega al menos el código <iframe> de un episodio', 'info');
+                    return;
+                }
+                mediaItem.seasons = validSeasons;
+                delete mediaItem.servers;
             } else {
-                newItem.servers = servers;
+                const raw1 = document.getElementById('input-embed-1').value.trim();
+                const raw2 = document.getElementById('input-embed-2').value.trim();
+                const src1 = extractIframeSrc(raw1);
+                const src2 = extractIframeSrc(raw2);
+
+                if (!src1) {
+                    showToast('Pega el código <iframe> o enlace del Servidor 1', 'info');
+                    return;
+                }
+
+                const servers = [{ name: 'Servidor 1 (Principal)', url: src1 }];
+                if (src2) {
+                    servers.push({ name: 'Servidor 2 (Alternativo)', url: src2 });
+                }
+                mediaItem.servers = servers;
+                delete mediaItem.seasons;
             }
 
-            // Añadir al principio del catálogo y guardar en localStorage
-            catalog.unshift(newItem);
-            localStorage.setItem('cinestream_catalog', JSON.stringify(catalog));
+            if (editingMediaId) {
+                const idx = catalog.findIndex(item => item.id === editingMediaId);
+                if (idx !== -1) catalog[idx] = mediaItem;
+            } else {
+                catalog.unshift(mediaItem);
+            }
 
+            saveCatalogToStorage();
             closeAddModal();
             setFilter('all');
-            showToast(`"${title}" añadido correctamente al catálogo`, 'success');
+            showToast(`"${title}" guardado correctamente`, 'success');
         }
 
         function deleteCustomMedia(mediaId) {
@@ -1808,7 +2209,7 @@
             watchlist = watchlist.filter(id => id !== mediaId);
             
             saveCatalogToStorage();
-            localStorage.setItem('cinestream_watchlist', JSON.stringify(watchlist));
+            localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(watchlist));
             
             closePlayerModal();
             updateWatchlistBadge();
@@ -1864,6 +2265,8 @@
                 closeAddModal();
                 closeApiModal();
                 closePinModal();
+                closeAuthModal();
+                closeUsersAdminModal();
             }
         });
 
