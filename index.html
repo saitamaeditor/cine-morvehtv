@@ -358,117 +358,20 @@
             </div>
 
             <!-- Área del Reproductor Iframe 16:9 -->
-            <div class="iframe-container bg-black">
+            <div id="iframe-wrapper" class="iframe-container bg-black relative group">
                 <iframe 
                     id="video-iframe"
                     src=""
                     title="Reproductor de Video"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-                    referrerpolicy="origin"
                     allowfullscreen
                 ></iframe>
-            </div>
-
-            <!-- Barra de Controles: Selector de Servidores y Temporadas/Episodios -->
-            <div class="p-4 sm:p-6 bg-brand-card/60 border-b border-brand-border space-y-4">
-                
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <!-- Selector de Servidores -->
-                    <div class="space-y-2">
-                        <div class="flex flex-wrap items-center gap-3">
-                            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                                <i data-lucide="server" class="w-3.5 h-3.5 text-brand-red"></i>
-                                Servidores disponibles:
-                            </span>
-                            <a id="external-fallback-link" href="#" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-400 hover:underline flex items-center gap-1">
-                                <i data-lucide="external-link" class="w-3 h-3"></i> Abrir enlace directo
-                            </a>
-                        </div>
-                        <div id="server-buttons" class="flex flex-wrap gap-2">
-                            <!-- Botones generados dinámicamente -->
-                        </div>
-                    </div>
-
-                    <!-- Acciones rápidas (Mi Lista / Controles Admin) -->
-                    <div class="flex items-center gap-2 self-start md:self-end">
-                        <button 
-                            id="modal-edit-btn"
-                            class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all"
-                            title="Añadir o editar enlaces iframe"
-                        >
-                            <i data-lucide="edit-3" class="w-4 h-4"></i>
-                            <span class="hidden sm:inline">Editar Iframes</span>
-                        </button>
-                        <button 
-                            id="modal-watchlist-btn"
-                            class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all"
-                        >
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Mi Lista</span>
-                        </button>
-                        <button 
-                            id="modal-delete-btn"
-                            class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/50 transition-all"
-                            title="Eliminar del catálogo"
-                        >
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Selector de Temporadas y Episodios (Solo visible para Series) -->
-                <div id="series-controls" class="hidden pt-3 border-t border-brand-border/80 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="layers" class="w-4 h-4 text-brand-red"></i>
-                            <span class="text-sm font-bold text-white">Episodios</span>
-                        </div>
-                        
-                        <!-- Dropdown de Temporada -->
-                        <div class="flex items-center gap-2">
-                            <label for="season-select" class="text-xs text-gray-400">Temporada:</label>
-                            <select 
-                                id="season-select" 
-                                onchange="handleSeasonChange()"
-                                class="bg-brand-surface border border-brand-border text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand-red"
-                            >
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Lista horizontal/grid de Episodios -->
-                    <div id="episodes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pr-1">
-                        <!-- Episodios generados dinámicamente -->
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Información Detallada del Título -->
-            <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="md:col-span-2 space-y-3">
-                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-                        <span id="modal-rating" class="flex items-center gap-1 font-bold text-amber-400">
-                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i> 8.9
-                        </span>
-                        <span id="modal-year" class="text-gray-300 font-medium">2024</span>
-                        <span id="modal-duration" class="px-2 py-0.5 bg-white/10 rounded text-gray-300">2h 15m</span>
-                        <span id="modal-genre" class="text-brand-red font-semibold">Ciencia Ficción</span>
-                    </div>
-                    <p id="modal-synopsis" class="text-sm text-gray-300 leading-relaxed">
-                        Descripción completa de la obra.
-                    </p>
-                </div>
-
-                <div class="space-y-2 text-xs sm:text-sm bg-brand-card/40 p-4 rounded-xl border border-brand-border/60">
-                    <div>
-                        <span class="text-gray-400 block">Reparto principal:</span>
-                        <span id="modal-cast" class="text-gray-200 font-medium">Actor 1, Actor 2, Actor 3</span>
-                    </div>
-                    <div class="pt-2 border-t border-brand-border/50">
-                        <span class="text-gray-400 block">Categoría:</span>
-                        <span id="modal-category" class="text-gray-200 font-medium">Tendencias</span>
-                    </div>
+                <!-- Aviso discreto inferior por si el host bloquea iframes (X-Frame-Options) -->
+                <div id="iframe-fallback-banner" class="hidden absolute bottom-3 right-3 z-20 flex items-center gap-2 bg-black/85 backdrop-blur-md border border-white/15 px-3 py-2 rounded-xl shadow-lg">
+                    <span class="text-[11px] text-gray-300">¿No carga el reproductor?</span>
+                    <a id="banner-direct-link" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 bg-brand-red hover:bg-brand-redHover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3 h-3"></i> Ver en ventana nueva
+                    </a>
                 </div>
             </div>
 
@@ -1037,36 +940,38 @@
             if (!rawInput) return '';
             let value = rawInput.trim();
 
-            // 1. Si contiene etiqueta <iframe ... src="...">
+            // 1. Si contiene etiqueta <iframe ... src="..."> (soporta comillas dobles, simples o sin comillas)
             if (value.toLowerCase().includes('<iframe')) {
-                const srcMatch = value.match(/src\s*=\s*["']([^"']+)["']/i);
-                if (srcMatch && srcMatch[1]) {
-                    value = srcMatch[1].trim();
+                const srcMatch = value.match(/src\s*=\s*(?:["']([^"']+)["']|([^\s>]+))/i);
+                if (srcMatch) {
+                    value = (srcMatch[1] || srcMatch[2] || '').trim();
                 }
             }
 
-            // 2. Añadir protocolo https:// si el usuario pegó el dominio sin protocolo
-            if (/^(lulustream|luluvdo|luluvid|streamwish|filemoon|vidhide|dood|voe|mixdrop)/i.test(value)) {
+            // 2. Normalizar URLs sin protocolo (//dominio.com/... o dominio.com/...)
+            if (value.startsWith('//')) {
+                value = 'https:' + value;
+            } else if (!/^https?:\/\//i.test(value) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(value)) {
                 value = 'https://' + value;
             }
 
             // 3. Normalizar Lulustream y sus espejos (lulustream.com, luluvdo.com, luluvid.com)
-            // Convierte enlaces de descarga/vista (/d/id, /f/id, /w/id, /v/id) a formato embed (/e/id)
-            const luluMatch = value.match(/^(https?:\/\/(?:www\.)?(?:lulustream|luluvdo|luluvid)\.[a-z0-9.-]+)\/(?:d|f|w|v|embed)\/([a-zA-Z0-9_-]+)/i);
+            // Si ya es /e/ID con parámetros o sin ellos, conservarlo; si es /d/, /f/, /w/, /v/, convertir a /e/
+            const luluMatch = value.match(/^(https?:\/\/(?:www\.)?(?:lulustream|luluvdo|luluvid)\.[a-z0-9.-]+)\/(?:d|f|w|v|embed)\/([a-zA-Z0-9_-]+)(.*)$/i);
             if (luluMatch) {
-                return `${luluMatch[1]}/e/${luluMatch[2]}`;
+                return `${luluMatch[1]}/e/${luluMatch[2]}${luluMatch[3] || ''}`;
             }
 
             // 4. Normalizar hosts compatibles basados en XFileSharing (Streamwish, Filemoon, Vidhide, etc.)
-            const xfsMatch = value.match(/^(https?:\/\/(?:www\.)?(?:streamwish|filemoon|vidhide|guccihide|ahvsh|uqload|upstream)\.[a-z0-9.-]+)\/(?:d|f|w|v)\/([a-zA-Z0-9_-]+)/i);
+            const xfsMatch = value.match(/^(https?:\/\/(?:www\.)?(?:streamwish|filemoon|vidhide|guccihide|ahvsh|uqload|upstream)\.[a-z0-9.-]+)\/(?:d|f|w|v)\/([a-zA-Z0-9_-]+)(.*)$/i);
             if (xfsMatch) {
-                return `${xfsMatch[1]}/e/${xfsMatch[2]}`;
+                return `${xfsMatch[1]}/e/${xfsMatch[2]}${xfsMatch[3] || ''}`;
             }
 
             // 5. Normalizar Doodstream (/d/id -> /e/id)
-            const doodMatch = value.match(/^(https?:\/\/(?:www\.)?(?:dood|d000d|ds2play|doodstream)\.[a-z0-9.-]+)\/d\/([a-zA-Z0-9_-]+)/i);
+            const doodMatch = value.match(/^(https?:\/\/(?:www\.)?(?:dood|d000d|ds2play|doodstream)\.[a-z0-9.-]+)\/d\/([a-zA-Z0-9_-]+)(.*)$/i);
             if (doodMatch) {
-                return `${doodMatch[1]}/e/${doodMatch[2]}`;
+                return `${doodMatch[1]}/e/${doodMatch[2]}${doodMatch[3] || ''}`;
             }
 
             // 6. Normalizar URLs estándar de YouTube
@@ -1100,6 +1005,46 @@
             if (lower.includes('youtube') || lower.includes('youtu.be')) return 'YouTube';
             return fallbackLabel;
         }
+
+        // =====================================================================
+        // ESTADO GLOBAL DE LA APLICACIÓN
+        // =====================================================================
+        let catalog = [];
+        let watchlist = [];
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let activeMedia = null;
+        let activeSeasonIndex = 0;
+        let activeEpisodeIndex = 0;
+        let activeServerIndex = 0;
+        let isAdminMode = false;
+        let adminPin = localStorage.getItem('morvehtv_admin_pin') || '1234';
+        let tmdbApiKey = localStorage.getItem('morvehtv_tmdb_key') || DEFAULT_TMDB_KEY;
+        let fetchedTmdbDraft = null;
+        let editingMediaId = null;
+
+        // Estado de Autenticación y Usuarios
+        let currentUser = null;
+        let registeredUsers = [];
+        let inviteCodes = ['MORVEH-VIP'];
+        let requireInviteCode = false;
+        let pendingPostAuthAction = null;
+
+        // =====================================================================
+        // INICIALIZACIÓN DE LA APLICACIÓN
+        // =====================================================================
+        async function initApp() {
+            initAuthSystem();
+
+            // 1. Intentar cargar catálogo público compartido (catalog.json en GitHub Pages)
+            let remoteItems = null;
+            try {
+                const res = await fetch(`./catalog.json?v=${Date.now()}`, { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && data.length > 0) {
+                        remoteItems = data;
+                    }
                 }
             } catch (e) {
                 // Sin catalog.json remoto todavía; se usará almacenamiento local o base
@@ -1269,42 +1214,6 @@
             if (!dot) return;
             dot.classList.remove('bg-amber-400');
             dot.classList.add('bg-emerald-400');
-        }
-
-        // =====================================================================
-        // PARSER DE CÓDIGO <IFRAME>
-        // =====================================================================
-        /**
-         * Extrae limpiamente la URL 'src' tanto si el usuario pega:
-         * 1) <iframe width="560" height="315" src="https://..." frameborder="0" allowfullscreen></iframe>
-         * 2) https://... (URL directa)
-         * También convierte enlaces normales de YouTube/Vimeo a formato embed.
-         */
-        function extractIframeSrc(rawInput) {
-            if (!rawInput) return '';
-            let value = rawInput.trim();
-
-            // Si contiene etiqueta <iframe ... src="...">
-            if (value.toLowerCase().includes('<iframe')) {
-                const srcMatch = value.match(/src\s*=\s*["']([^"']+)["']/i);
-                if (srcMatch && srcMatch[1]) {
-                    value = srcMatch[1].trim();
-                }
-            }
-
-            // Normalizar URLs estándar de YouTube
-            const ytMatch = value.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-            if (ytMatch && ytMatch[1]) {
-                return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
-            }
-
-            // Normalizar URLs estándar de Vimeo
-            const vimeoMatch = value.match(/vimeo\.com\/(\d+)/);
-            if (vimeoMatch && vimeoMatch[1] && !value.includes('player.vimeo.com')) {
-                return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
-            }
-
-            return value;
         }
 
         // =====================================================================
@@ -2010,64 +1919,93 @@
             if (servers.length === 0) return;
 
             // Asegurar índice válido
-            if (activeServerIndex >= servers.length) activeServerIndex = 0;
-
-            // Renderizar botones de servidores
-            const serverContainer = document.getElementById('server-buttons');
-            serverContainer.innerHTML = servers.map((srv, idx) => {
-                const isActive = idx === activeServerIndex;
-                return `
-                    <button 
-                        onclick="selectServer(${idx})"
-                        class="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                            isActive 
-                                ? 'bg-brand-red text-white shadow-md shadow-brand-red/30' 
-                                : 'bg-brand-surface hover:bg-white/10 text-gray-300 border border-brand-border'
-                        }"
-                    >
-                        <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
-                        <span>${srv.name}</span>
-                    </button>
-                `;
-            }).join('');
-
-            // Actualizar dinámicamente el src del iframe y el enlace directo de respaldo
-            const iframe = document.getElementById('video-iframe');
+            // Actualizar dinámicamente recreando el iframe para evitar bloqueos de caché/referrerpolicy del navegador
+            const wrapper = document.getElementById('iframe-wrapper');
             const fallbackLink = document.getElementById('external-fallback-link');
+            const bannerFallback = document.getElementById('iframe-fallback-banner');
+            const bannerDirectLink = document.getElementById('banner-direct-link');
             const targetUrl = extractIframeSrc(servers[activeServerIndex].url);
 
-            // Ajustar referrerpolicy dinámicamente: servidores como Lulustream requieren no-referrer
             const isThirdPartyHost = /lulu|streamwish|filemoon|vidhide|dood|voe|mixdrop/i.test(targetUrl);
-            iframe.setAttribute('referrerpolicy', isThirdPartyHost ? 'no-referrer' : 'origin');
 
-            if (iframe.src !== targetUrl) {
-                iframe.src = targetUrl;
+            // Reconstruir el nodo iframe limpio con los atributos exactos antes de asignar el src
+            const oldIframe = document.getElementById('video-iframe');
+            const newIframe = document.createElement('iframe');
+            newIframe.id = 'video-iframe';
+            newIframe.title = 'Reproductor de Video';
+            newIframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
+            newIframe.setAttribute('allowfullscreen', 'true');
+            newIframe.setAttribute('frameborder', '0');
+            newIframe.setAttribute('scrolling', 'no');
+            if (isThirdPartyHost) {
+                newIframe.setAttribute('referrerpolicy', 'no-referrer');
             }
+            newIframe.src = targetUrl;
+
+            if (oldIframe && wrapper) {
+                wrapper.replaceChild(newIframe, oldIframe);
+            }
+
             if (fallbackLink) {
                 fallbackLink.href = targetUrl;
+            }
+            if (bannerDirectLink) {
+                bannerDirectLink.href = targetUrl;
+            }
+            if (bannerFallback) {
+                bannerFallback.classList.toggle('hidden', !targetUrl);
             }
 
             lucide.createIcons();
         }
-                const servers = [{ name: detectServerLabel(src1, 'Servidor 1 (Principal)'), url: src1 }];
-                if (src2) {
-                    servers.push({ name: detectServerLabel(src2, 'Servidor 2 (Alternativo)'), url: src2 });
-                }
-                mediaItem.servers = servers;
-                delete mediaItem.seasons;
+
+        // =====================================================================
+        // GESTIÓN DE MI LISTA (WATCHLIST POR USUARIO)
+        // =====================================================================
+        function toggleWatchlist(mediaId) {
+            if (!currentUser) {
+                openAuthModal('login', () => toggleWatchlist(mediaId));
+                return;
             }
 
-            if (editingMediaId) {
-                const idx = catalog.findIndex(item => item.id === editingMediaId);
-                if (idx !== -1) catalog[idx] = mediaItem;
+            const idx = watchlist.indexOf(mediaId);
+            if (idx === -1) {
+                watchlist.push(mediaId);
+                showToast('Añadido a Mi Lista', 'success');
             } else {
-                catalog.unshift(mediaItem);
+                watchlist.splice(idx, 1);
+                showToast('Eliminado de Mi Lista', 'info');
             }
 
-            saveCatalogToStorage();
-            closeAddModal();
-            setFilter('all');
-            showToast(`"${title}" guardado correctamente`, 'success');
+            localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(watchlist));
+            updateWatchlistBadge();
+            updateModalWatchlistButton();
+            renderCatalog();
+        }
+
+        function updateWatchlistBadge() {
+            const badge = document.getElementById('watchlist-badge');
+            if (!badge) return;
+            if (watchlist.length > 0) {
+                badge.textContent = watchlist.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function updateModalWatchlistButton() {
+            if (!activeMedia) return;
+            const btn = document.getElementById('modal-watchlist-btn');
+            if (!btn) return;
+            const isInList = watchlist.includes(activeMedia.id);
+
+            btn.innerHTML = isInList
+                ? `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i><span>En Mi Lista</span>`
+                : `<i data-lucide="plus" class="w-4 h-4"></i><span>Mi Lista</span>`;
+
+            btn.onclick = () => toggleWatchlist(activeMedia.id);
+            lucide.createIcons();
         }
 
         // =====================================================================
@@ -2448,9 +2386,9 @@
                     return;
                 }
 
-                const servers = [{ name: 'Servidor 1 (Principal)', url: src1 }];
+                const servers = [{ name: detectServerLabel(src1, 'Servidor 1 (Principal)'), url: src1 }];
                 if (src2) {
-                    servers.push({ name: 'Servidor 2 (Alternativo)', url: src2 });
+                    servers.push({ name: detectServerLabel(src2, 'Servidor 2 (Alternativo)'), url: src2 });
                 }
                 mediaItem.servers = servers;
                 delete mediaItem.seasons;
