@@ -1043,6 +1043,11 @@
                 return `${luluMatch[1]}/e/${luluMatch[2]}${luluMatch[3] || ''}`;
             }
 
+            const lplaygoMatch = value.match(/^(https?:\/\/(?:www\.)?lplaygo\.[a-z0-9.-]+)\/(?:d|f|w|v|watch)\/([a-zA-Z0-9_-]+)(.*)$/i);
+            if (lplaygoMatch) {
+                return `${lplaygoMatch[1]}/e/${lplaygoMatch[2]}${lplaygoMatch[3] || ''}`;
+            }
+
             const xfsMatch = value.match(/^(https?:\/\/(?:www\.)?(?:streamwish|filemoon|vidhide|guccihide|ahvsh|uqload|upstream)\.[a-z0-9.-]+)\/(?:d|f|w|v)\/([a-zA-Z0-9_-]+)(.*)$/i);
             if (xfsMatch) {
                 return `${xfsMatch[1]}/e/${xfsMatch[2]}${xfsMatch[3] || ''}`;
@@ -1069,6 +1074,7 @@
         function detectServerLabel(url, fallbackLabel) {
             if (!url) return fallbackLabel;
             const lower = url.toLowerCase();
+            if (lower.includes('lplaygo')) return 'LplayGo HD';
             if (lower.includes('lulu')) return 'Lulustream HD';
             if (lower.includes('streamwish') || lower.includes('wish')) return 'Streamwish';
             if (lower.includes('filemoon')) return 'Filemoon';
@@ -2353,9 +2359,14 @@
                 : registeredUsers.map(u => `
                     <div class="flex items-center justify-between p-3 rounded-xl bg-brand-card border border-brand-border">
                         <div>
-                            <p class="text-xs font-bold text-white">${u.username}</p>
-                            <p class="text-[11px] text-gray-400">${u.email} • Alta: ${u.createdAt || 'Hoy'}</p>
-                        </div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Servidor 1 (Principal) *</label>
+                        <textarea 
+                            id="input-embed-1" 
+                            rows="2"
+                            placeholder='Pega el código <iframe src="..."></iframe> o el enlace directo (ej: https://lplaygo.com/e/... o lulustream.com/d/...)' 
+                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                        ></textarea>
+                    </div>
                         <button type="button" onclick="deleteRegisteredUser('${u.id}')" class="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-white/5">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
