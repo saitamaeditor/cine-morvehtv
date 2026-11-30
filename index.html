@@ -6,7 +6,7 @@
     <title>MorvehTV | Películas y Series Online</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -85,29 +85,28 @@
             position: absolute;
             top: 0;
             left: 0;
-                    <a id="banner-direct-link" href="#" onclick="openPopupPlayer(event, this.href)" class="px-2.5 py-1 bg-brand-red hover:bg-brand-redHover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1">
-                        <i data-lucide="external-link" class="w-3 h-3"></i> Abrir en ventana
-                    </a>
-                </div>
-            </div>
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-red selection:text-white">
 
-            <!-- Controles de Servidores, Episodios e Información -->
-            <div class="p-4 sm:p-6 space-y-5">
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barra de Navegación Fija -->
+    <header id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-300 bg-gradient-to-b from-black/90 via-black/60 to-transparent">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 md:h-20 gap-3">
                 
-                <!-- Selector de Servidores + Botones Admin / Mi Lista -->
-                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-brand-border">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5 mr-1">
-                            <i data-lucide="server" class="w-3.5 h-3.5 text-brand-red"></i>
-                            Servidores:
-                        </span>
-                        <div id="server-buttons-container" class="flex flex-wrap items-center gap-2">
-                            <!-- Renderizado dinámico -->
+                <!-- Logo y Enlaces de Navegación -->
+                <div class="flex items-center gap-6 md:gap-8">
+                    <a href="#" onclick="setFilter('all'); return false;" class="flex items-center gap-2.5 group shrink-0">
+                        <div class="w-9 h-9 rounded-xl bg-brand-red flex items-center justify-center shadow-lg shadow-brand-red/30 group-hover:scale-105 transition-transform">
+                            <i data-lucide="play" class="w-5 h-5 text-white fill-white ml-0.5"></i>
                         </div>
-                        <a id="external-fallback-link" href="#" onclick="openPopupPlayer(event, this.href)" class="text-xs text-sky-400 hover:underline flex items-center gap-1 ml-1">
-                            <i data-lucide="external-link" class="w-3 h-3"></i> Reproducir en ventana externa
-                        </a>
-                    </div>
                         <span class="text-xl md:text-2xl font-extrabold tracking-tight text-white">
                             MORVEH<span class="text-brand-red">TV</span>
                         </span>
@@ -256,7 +255,7 @@
                 src="" 
                 alt="Destacado" 
                 class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700"
-                onerror="this.src='https://placehold.co/1920x1080/14161D/FFFFFF?text=CineStream+Destacado'"
+                onerror="this.src='https://placehold.co/1920x1080/14161D/FFFFFF?text=MorvehTV+Destacado'"
             >
             <!-- Capas de gradiente -->
             <div class="absolute inset-0 hero-gradient-left"></div>
@@ -340,7 +339,7 @@
     <!-- MODAL 1: REPRODUCTOR IFRAME Y DETALLES                                -->
     <!-- ===================================================================== -->
     <div id="player-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-4 md:p-6 overflow-y-auto">
-        <div class="relative w-full max-w-5xl bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto animate-fadeIn">
+        <div class="relative w-full max-w-5xl bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto">
             
             <!-- Cabecera del Modal -->
             <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-brand-card border-b border-brand-border">
@@ -380,22 +379,322 @@
                         <button type="button" onclick="switchLuluMirror('luluvdo.com')" class="px-2 py-0.5 text-[10px] font-bold rounded bg-white/10 hover:bg-brand-red text-white">luluvdo</button>
                         <button type="button" onclick="switchLuluMirror('luluvid.com')" class="px-2 py-0.5 text-[10px] font-bold rounded bg-white/10 hover:bg-brand-red text-white">luluvid</button>
                     </div>
-                    <a id="banner-direct-link" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 bg-brand-red hover:bg-brand-redHover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1">
-                        <i data-lucide="external-link" class="w-3 h-3"></i> Abrir directo
+                    <a id="banner-direct-link" href="#" onclick="openPopupPlayer(this.href); return false;" class="px-2.5 py-1 bg-brand-red hover:bg-brand-redHover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3 h-3"></i> Abrir en ventana
                     </a>
                 </div>
-                <!-- Aviso visual si el servidor externo rechaza la conexión en iframe -->
-                <div id="iframe-blocked-overlay" class="hidden absolute inset-0 z-10 flex-col items-center justify-center bg-brand-dark/95 p-6 text-center">
-                    <div class="w-12 h-12 rounded-full bg-brand-red/20 text-brand-red flex items-center justify-center mb-3">
-                        <i data-lucide="shield-alert" class="w-6 h-6"></i>
+            </div>
+
+            <!-- Controles de Servidores, Episodios e Información -->
+            <div class="p-4 sm:p-6 space-y-5">
+                
+                <!-- Selector de Servidores + Botones Admin / Mi Lista -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-brand-border">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5 mr-1">
+                            <i data-lucide="server" class="w-3.5 h-3.5 text-brand-red"></i>
+                            Servidores:
+                        </span>
+                        <div id="server-buttons-container" class="flex flex-wrap items-center gap-2">
+                            <!-- Renderizado dinámico -->
+                        </div>
+                        <a id="external-fallback-link" href="#" onclick="openPopupPlayer(this.href); return false;" class="text-xs text-sky-400 hover:underline flex items-center gap-1 ml-1">
+                            <i data-lucide="external-link" class="w-3 h-3"></i> Reproducir en ventana externa
+                        </a>
                     </div>
-                    <h4 class="text-base font-bold text-white mb-1">Este servidor no permite incrustarse en iframe</h4>
-                    <p class="text-xs text-gray-400 max-w-md mb-4">
-                        El proveedor del vídeo tiene bloqueada la inserción externa (<code>X-Frame-Options</code>). Puedes verlo directamente en una ventana emergente limpia o cambiar de servidor abajo.
+
+                    <div class="flex items-center gap-2">
+                        <button 
+                            id="modal-edit-btn"
+                            class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors"
+                            title="Editar enlaces iframe de este título"
+                        >
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            <span>Editar Iframes</span>
+                        </button>
+                        <button 
+                            id="modal-watchlist-btn"
+                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-card hover:bg-white/10 text-white border border-brand-border transition-colors"
+                        >
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Mi Lista</span>
+                        </button>
+                        <button 
+                            id="modal-delete-btn"
+                            class="hidden items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition-colors"
+                            title="Eliminar título del catálogo"
+                        >
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selector de Temporadas y Episodios (Solo visible para Series) -->
+                <div id="series-controls" class="hidden space-y-3 bg-brand-card/70 p-4 rounded-xl border border-brand-border">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-brand-red"></i>
+                            <span class="text-sm font-bold text-white">Episodios</span>
+                        </div>
+                        <select 
+                            id="season-select" 
+                            onchange="handleSeasonChange()"
+                            class="px-3 py-1.5 bg-brand-surface border border-brand-border rounded-lg text-xs sm:text-sm text-white font-medium focus:outline-none focus:border-brand-red"
+                        >
+                            <!-- Temporadas dinámicas -->
+                        </select>
+                    </div>
+
+                    <div id="episodes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pr-1">
+                        <!-- Episodios dinámicos -->
+                    </div>
+                </div>
+
+                <!-- Ficha de Información -->
+                <div class="space-y-2.5">
+                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                        <span id="modal-rating" class="flex items-center gap-1 font-bold text-amber-400">
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i> 8.8
+                        </span>
+                        <span class="text-gray-500">•</span>
+                        <span id="modal-year" class="text-gray-300 font-medium">2024</span>
+                        <span class="text-gray-500">•</span>
+                        <span id="modal-duration" class="text-gray-300">2h 15m</span>
+                        <span class="text-gray-500">•</span>
+                        <span id="modal-genre" class="text-brand-red font-medium">Acción, Sci-Fi</span>
+                        <span class="text-gray-500">•</span>
+                        <span id="modal-category" class="px-2 py-0.5 text-xs bg-white/10 text-gray-300 rounded">Tendencias</span>
+                    </div>
+
+                    <p id="modal-synopsis" class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                        Sinopsis detallada del contenido...
                     </p>
-                    <button type="button" onclick="openPopupPlayer()" class="px-5 py-2.5 bg-brand-red hover:bg-brand-redHover text-white text-xs sm:text-sm font-bold rounded-xl shadow-lg shadow-brand-red/30 flex items-center gap-2 transition-all">
-                        <i data-lucide="external-link" class="w-4 h-4"></i>
-                        <span>Reproducir en Ventana Emergente</span>
+
+                    <div class="pt-1 text-xs text-gray-400">
+                        <span class="font-semibold text-gray-300">Reparto:</span>
+                        <span id="modal-cast">Actor 1, Actor 2</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: AÑADIR / EDITAR CONTENIDO DESDE TMDB + IFRAMES               -->
+    <!-- ===================================================================== -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
+        <div class="relative w-full max-w-2xl bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto">
+            
+            <div class="flex items-center justify-between px-6 py-4 bg-brand-card border-b border-brand-border">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-red/20 text-brand-red flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 id="add-modal-title" class="text-base sm:text-lg font-bold text-white">Añadir desde TMDb + Iframe</h3>
+                        <p class="text-xs text-gray-400">Autorellena todos los datos con el ID de TMDb e inserta tu iframe</p>
+                    </div>
+                </div>
+                <button onclick="closeAddModal()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="add-content-form" onsubmit="handleAddContent(event)" class="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                
+                <!-- Paso 1: Buscador Automático TMDb -->
+                <div class="p-4 rounded-xl bg-brand-card/90 border border-brand-border space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                            1. Autorellenar ficha desde TMDb / IMDb
+                        </span>
+                        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-gray-400 hover:text-white underline">
+                            Buscar ID en TMDb ↗
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-4">
+                            <select 
+                                id="tmdb-type-select" 
+                                onchange="handleTypeSelectChange()"
+                                class="w-full px-3 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-brand-red"
+                            >
+                                <option value="movie">Película (Movie)</option>
+                                <option value="tv">Serie (TV Show)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-5">
+                            <input 
+                                type="text" 
+                                id="tmdb-id-input" 
+                                placeholder="ID TMDb (693134), tt... o URL"
+                                oninput="detectTmdbUrlInput(this.value)"
+                                class="w-full px-3.5 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                            >
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button 
+                                type="button" 
+                                id="fetch-tmdb-btn"
+                                onclick="fetchFromTMDb()"
+                                class="w-full h-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20"
+                            >
+                                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                                <span>Autorellenar</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vista Previa de Datos Descargados de TMDb -->
+                    <div id="tmdb-preview-card" class="hidden pt-2 border-t border-brand-border/70 flex gap-3.5 items-start">
+                        <img id="preview-poster" src="" alt="Poster" class="w-16 h-24 object-cover rounded-lg border border-white/10 shrink-0 bg-brand-surface">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center gap-2">
+                                <h4 id="preview-title" class="text-sm font-bold text-white truncate">Título</h4>
+                                <span id="preview-year" class="text-xs text-gray-400">2024</span>
+                                <span id="preview-rating" class="text-xs font-bold text-amber-400">★ 8.5</span>
+                            </div>
+                            <p id="preview-genres" class="text-[11px] text-brand-red font-medium truncate">Géneros</p>
+                            <p id="preview-synopsis" class="text-xs text-gray-400 line-clamp-2">Sinopsis...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Título y Categoría (Rellenados automáticamente) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Título (Autocompletado) *</label>
+                        <input 
+                            type="text" 
+                            id="input-title" 
+                            required 
+                            placeholder="Se rellena automáticamente con TMDb" 
+                            class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                        >
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Sección en Portada</label>
+                        <select 
+                            id="input-category" 
+                            class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-brand-red"
+                        >
+                            <option value="Tendencias">Tendencias</option>
+                            <option value="Películas de Acción">Películas de Acción</option>
+                            <option value="Ciencia Ficción">Ciencia Ficción</option>
+                            <option value="Series Populares">Series Populares</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Paso 2A: Código Iframe para PELÍCULAS -->
+                <div id="movie-iframe-section" class="space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
+                    <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
+                        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                        2. Pega tu código &lt;iframe&gt; o enlace Lulustream
+                    </span>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Servidor 1 (Principal) *</label>
+                        <textarea 
+                            id="input-embed-1" 
+                            rows="2"
+                            placeholder='Pega el código <iframe src="..."></iframe> o el enlace directo (ej: https://lulustream.com/d/...)' 
+                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                        ></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Servidor 2 (Opcional - Respaldo / Latino / Sub)</label>
+                        <textarea 
+                            id="input-embed-2" 
+                            rows="2"
+                            placeholder='Pega aquí un segundo código <iframe> o enlace alternativo' 
+                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Paso 2B: Código Iframe por Temporada y Episodios para SERIES -->
+                <div id="series-iframe-section" class="hidden space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
+                            <i data-lucide="tv" class="w-3.5 h-3.5"></i>
+                            2. Iframes por Episodio (TMDb)
+                        </span>
+                        <select 
+                            id="admin-season-select" 
+                            onchange="loadTmdbSeasonEpisodes(this.value)"
+                            class="px-3 py-1 bg-brand-surface border border-brand-border rounded-lg text-xs text-white font-semibold focus:outline-none focus:border-brand-red"
+                        >
+                            <option value="1">Temporada 1</option>
+                        </select>
+                    </div>
+                    <div id="admin-episodes-container" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                        <p class="text-xs text-gray-400 text-center py-4">
+                            Pulsa <strong>Autorellenar</strong> arriba con el ID de la serie en TMDb para cargar automáticamente todos sus capítulos.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-brand-border">
+                    <button 
+                        type="button" 
+                        onclick="closeAddModal()" 
+                        class="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+                    >
+                        Cancelar
+                    </button>
+                    <button 
+                        type="submit" 
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-red hover:bg-brand-redHover shadow-lg shadow-brand-red/25 transition-all"
+                    >
+                        Guardar en Catálogo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: CONFIGURACIÓN DE API KEY TMDB Y PIN ADMIN                    -->
+    <!-- ===================================================================== -->
+    <div id="api-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+        <div class="relative w-full max-w-md bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 bg-brand-card border-b border-brand-border">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="key" class="w-4 h-4 text-emerald-400"></i>
+                    Ajustes de TMDb y Administrador
+                </h3>
+                <button onclick="closeApiModal()" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">API Key de TMDb (v3 auth)</label>
+                    <input 
+                        type="text" 
+                        id="tmdb-api-key-input" 
+                        placeholder="Pega tu clave de TMDb aquí..." 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white font-mono focus:outline-none focus:border-emerald-500"
+                    >
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1.5">PIN de Administrador</label>
+                    <input 
+                        type="text" 
+                        id="admin-pin-input" 
+                        placeholder="1234" 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white font-mono focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 bg-white/5 hover:bg-white/10">
+                        Cerrar
+                    </button>
+                    <button type="button" onclick="saveTmdbApiKey()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+                        Guardar Ajustes
                     </button>
                 </div>
             </div>
@@ -403,7 +702,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 4: ACCESO MODO ADMINISTRADOR (REEMPLAZO DE PROMPT)              -->
+    <!-- MODAL 4: ACCESO MODO ADMINISTRADOR (PIN)                              -->
     <!-- ===================================================================== -->
     <div id="pin-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
         <div class="relative w-full max-w-xs bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden">
@@ -422,7 +721,6 @@
                     type="password" 
                     id="pin-verify-input" 
                     placeholder="••••" 
-                    autofocus
                     class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-center text-lg tracking-widest text-white font-mono focus:outline-none focus:border-brand-red"
                 >
                 <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold bg-brand-red hover:bg-brand-redHover text-white shadow-lg shadow-brand-red/20">
@@ -583,7 +881,6 @@
             </div>
 
             <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
-                <!-- Control de Modo de Registro (Abierto vs Solo con Invitación) -->
                 <div class="p-4 rounded-xl bg-brand-card border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h4 class="text-sm font-bold text-white">Registro solo con Código de Invitación</h4>
@@ -595,7 +892,6 @@
                     </label>
                 </div>
 
-                <!-- Generador de Códigos de Invitación -->
                 <div class="p-4 rounded-xl bg-brand-card/60 border border-brand-border space-y-3">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Códigos de Invitación Activos</span>
@@ -608,17 +904,12 @@
                             <span>Generar Código</span>
                         </button>
                     </div>
-                    <div id="invite-codes-list" class="flex flex-wrap gap-2">
-                        <!-- Renderizado dinámico -->
-                    </div>
+                    <div id="invite-codes-list" class="flex flex-wrap gap-2"></div>
                 </div>
 
-                <!-- Lista de Usuarios Registrados -->
                 <div class="space-y-2.5">
                     <span class="text-xs font-bold uppercase tracking-wider text-gray-300">Usuarios Registrados</span>
-                    <div id="registered-users-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
-                        <!-- Renderizado dinámico -->
-                    </div>
+                    <div id="registered-users-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </div>
@@ -631,12 +922,8 @@
         const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
         const TMDB_IMG_POSTER = 'https://image.tmdb.org/t/p/w500';
         const TMDB_IMG_BACKDROP = 'https://image.tmdb.org/t/p/w1280';
-        // Clave pública v3 de respaldo para que funcione al instante sin configuración previa
         const DEFAULT_TMDB_KEY = '2dca580c2a14b55200e784d157207b4d';
 
-        /**
-         * CATÁLOGO INICIAL DE RESPALDO (Si aún no existe catalog.json en GitHub)
-         */
         const DEFAULT_CATALOG = [
             {
                 id: 'movie-693134',
@@ -734,21 +1021,10 @@
             }
         ];
 
-        // =====================================================================
-        // PARSER DE CÓDIGO <IFRAME> Y ENLACES DE STREAMING (LULUSTREAM, ETC.)
-        // =====================================================================
-        /**
-         * Extrae y normaliza enlaces de servidores de streaming para que funcionen
-         * siempre dentro del <iframe>:
-         * - Lulustream / Luluvdo / Luluvid: convierte /d/ID, /f/ID, /w/ID, /v/ID -> /e/ID
-         * - Streamwish / Filemoon / Vidhide / Doodstream / Voe / Mixdrop: normaliza rutas de reproducción
-         * - También extrae el atributo src="..." si se pega una etiqueta <iframe> completa.
-         */
         function extractIframeSrc(rawInput) {
             if (!rawInput) return '';
             let value = rawInput.trim();
 
-            // 1. Si contiene etiqueta <iframe ... src="..."> (soporta comillas dobles, simples o sin comillas)
             if (value.toLowerCase().includes('<iframe')) {
                 const srcMatch = value.match(/src\s*=\s*(?:["']([^"']+)["']|([^\s>]+))/i);
                 if (srcMatch) {
@@ -756,39 +1032,32 @@
                 }
             }
 
-            // 2. Normalizar URLs sin protocolo (//dominio.com/... o dominio.com/...)
             if (value.startsWith('//')) {
                 value = 'https:' + value;
             } else if (!/^https?:\/\//i.test(value) && /^[a-z0-9.-]+\.[a-z]{2,}/i.test(value)) {
                 value = 'https://' + value;
             }
 
-            // 3. Normalizar Lulustream y sus espejos (lulustream.com, luluvdo.com, luluvid.com)
-            // Si ya es /e/ID con parámetros o sin ellos, conservarlo; si es /d/, /f/, /w/, /v/, convertir a /e/
             const luluMatch = value.match(/^(https?:\/\/(?:www\.)?(?:lulustream|luluvdo|luluvid)\.[a-z0-9.-]+)\/(?:d|f|w|v|embed)\/([a-zA-Z0-9_-]+)(.*)$/i);
             if (luluMatch) {
                 return `${luluMatch[1]}/e/${luluMatch[2]}${luluMatch[3] || ''}`;
             }
 
-            // 4. Normalizar hosts compatibles basados en XFileSharing (Streamwish, Filemoon, Vidhide, etc.)
             const xfsMatch = value.match(/^(https?:\/\/(?:www\.)?(?:streamwish|filemoon|vidhide|guccihide|ahvsh|uqload|upstream)\.[a-z0-9.-]+)\/(?:d|f|w|v)\/([a-zA-Z0-9_-]+)(.*)$/i);
             if (xfsMatch) {
                 return `${xfsMatch[1]}/e/${xfsMatch[2]}${xfsMatch[3] || ''}`;
             }
 
-            // 5. Normalizar Doodstream (/d/id -> /e/id)
             const doodMatch = value.match(/^(https?:\/\/(?:www\.)?(?:dood|d000d|ds2play|doodstream)\.[a-z0-9.-]+)\/d\/([a-zA-Z0-9_-]+)(.*)$/i);
             if (doodMatch) {
                 return `${doodMatch[1]}/e/${doodMatch[2]}${doodMatch[3] || ''}`;
             }
 
-            // 6. Normalizar URLs estándar de YouTube
             const ytMatch = value.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
             if (ytMatch && ytMatch[1]) {
                 return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
             }
 
-            // 7. Normalizar URLs estándar de Vimeo
             const vimeoMatch = value.match(/vimeo\.com\/(\d+)/);
             if (vimeoMatch && vimeoMatch[1] && !value.includes('player.vimeo.com')) {
                 return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
@@ -797,9 +1066,6 @@
             return value;
         }
 
-        /**
-         * Detecta el nombre del servidor automáticamente a partir del enlace
-         */
         function detectServerLabel(url, fallbackLabel) {
             if (!url) return fallbackLabel;
             const lower = url.toLowerCase();
@@ -814,9 +1080,6 @@
             return fallbackLabel;
         }
 
-        // =====================================================================
-        // ESTADO GLOBAL DE LA APLICACIÓN
-        // =====================================================================
         let catalog = [];
         let watchlist = [];
         let currentFilter = 'all';
@@ -831,20 +1094,15 @@
         let fetchedTmdbDraft = null;
         let editingMediaId = null;
 
-        // Estado de Autenticación y Usuarios
         let currentUser = null;
         let registeredUsers = [];
         let inviteCodes = ['MORVEH-VIP'];
         let requireInviteCode = false;
         let pendingPostAuthAction = null;
 
-        // =====================================================================
-        // INICIALIZACIÓN DE LA APLICACIÓN
-        // =====================================================================
         async function initApp() {
             initAuthSystem();
 
-            // 1. Intentar cargar catálogo público compartido (catalog.json en GitHub Pages)
             let remoteItems = null;
             try {
                 const res = await fetch(`./catalog.json?v=${Date.now()}`, { cache: 'no-store' });
@@ -854,11 +1112,8 @@
                         remoteItems = data;
                     }
                 }
-            } catch (e) {
-                // Sin catalog.json remoto todavía; se usará almacenamiento local o base
-            }
+            } catch (e) {}
 
-            // 2. Cargar cambios locales guardados en el navegador
             let localItems = [];
             try {
                 const savedCatalog = localStorage.getItem('morvehtv_catalog_v1');
@@ -870,7 +1125,6 @@
                 localItems = [];
             }
 
-            // 3. Combinar catálogo público con ediciones locales del administrador
             if (remoteItems) {
                 const map = new Map();
                 remoteItems.forEach(item => map.set(item.id, item));
@@ -885,13 +1139,11 @@
             loadUserWatchlist();
             updateWatchlistBadge();
 
-            // Detectar modo administrador por URL (?admin=1) o sesión activa
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('admin') === '1' || sessionStorage.getItem('morvehtv_admin_unlocked') === 'true') {
                 setAdminMode(true, false);
             }
 
-            // Eventos de búsqueda y scroll
             const searchInput = document.getElementById('search-input');
             if (searchInput) {
                 searchInput.addEventListener('input', (e) => {
@@ -924,9 +1176,6 @@
             localStorage.setItem('morvehtv_catalog_v1', JSON.stringify(catalog));
         }
 
-        // =====================================================================
-        // GESTIÓN DE MODO ADMINISTRADOR (OCULTO PARA VISITANTES PÚBLICOS)
-        // =====================================================================
         function toggleAdminMode() {
             if (isAdminMode) {
                 setAdminMode(false, true);
@@ -985,9 +1234,6 @@
             lucide.createIcons();
         }
 
-        // =====================================================================
-        // GESTIÓN DE API KEY TMDB Y PIN
-        // =====================================================================
         function openApiModal() {
             document.getElementById('tmdb-api-key-input').value = tmdbApiKey;
             document.getElementById('admin-pin-input').value = adminPin;
@@ -1024,9 +1270,6 @@
             dot.classList.add('bg-emerald-400');
         }
 
-        // =====================================================================
-        // INTEGRACIÓN CON TMDB API (SOPORTA ID TMDB, URL TMDB E ID IMDB tt...)
-        // =====================================================================
         function detectTmdbUrlInput(val) {
             const movieMatch = val.match(/themoviedb\.org\/movie\/(\d+)/i);
             if (movieMatch) {
@@ -1062,7 +1305,7 @@
 
         async function fetchFromTMDb() {
             const activeKey = tmdbApiKey || DEFAULT_TMDB_KEY;
-            let type = document.getElementById('tmdb-type-select').value; // 'movie' o 'tv'
+            let type = document.getElementById('tmdb-type-select').value;
             const rawInput = document.getElementById('tmdb-id-input').value.trim();
 
             if (!rawInput) {
@@ -1077,8 +1320,6 @@
 
             try {
                 let tmdbId = null;
-
-                // Soporte para ID de IMDb (ej. tt15239678)
                 const imdbMatch = rawInput.match(/(tt\d{6,10})/i);
                 if (imdbMatch) {
                     const findUrl = `${TMDB_BASE_URL}/find/${imdbMatch[1]}?api_key=${encodeURIComponent(activeKey)}&language=es-ES&external_source=imdb_id`;
@@ -1114,7 +1355,6 @@
 
                 const data = await response.json();
 
-                // Extraer reparto principal (top 4)
                 const castList = data.credits?.cast?.slice(0, 4).map(c => c.name).join(', ') || 'No disponible';
                 const genresList = data.genres?.map(g => g.name).join(', ') || 'General';
                 const releaseDate = type === 'movie' ? data.release_date : data.first_air_date;
@@ -1133,7 +1373,6 @@
                     duration = `${data.number_of_seasons} Temporada${data.number_of_seasons > 1 ? 's' : ''}`;
                 }
 
-                // Guardar borrador con los datos oficiales de TMDb
                 fetchedTmdbDraft = {
                     tmdbId: parseInt(tmdbId, 10),
                     title,
@@ -1149,7 +1388,6 @@
                     seasons: []
                 };
 
-                // Actualizar interfaz de vista previa
                 document.getElementById('input-title').value = title;
                 document.getElementById('preview-poster').src = poster;
                 document.getElementById('preview-title').textContent = title;
@@ -1159,7 +1397,6 @@
                 document.getElementById('preview-synopsis').textContent = fetchedTmdbDraft.synopsis;
                 document.getElementById('tmdb-preview-card').classList.remove('hidden');
 
-                // Si es una serie, poblar el selector de temporadas reales de TMDb
                 if (type === 'tv' && Array.isArray(data.seasons)) {
                     const validSeasons = data.seasons.filter(s => s.season_number > 0);
                     const seasonSelect = document.getElementById('admin-season-select');
@@ -1169,7 +1406,6 @@
                             <option value="${s.season_number}">Temporada ${s.season_number} (${s.episode_count} eps.)</option>
                         `).join('');
                         
-                        // Cargar automáticamente los capítulos de la Temporada 1
                         await loadTmdbSeasonEpisodes(validSeasons[0].season_number);
                     }
                 }
@@ -1184,10 +1420,6 @@
             }
         }
 
-        /**
-         * Obtiene todos los episodios reales de una temporada desde TMDb (es-ES)
-         * y genera una caja de texto por cada episodio para pegar solo el código <iframe>.
-         */
         async function loadTmdbSeasonEpisodes(seasonNumber) {
             const activeKey = tmdbApiKey || DEFAULT_TMDB_KEY;
             if (!fetchedTmdbDraft || !seasonNumber) return;
@@ -1201,7 +1433,6 @@
                 if (!res.ok) throw new Error('No se pudieron cargar los episodios.');
                 const seasonData = await res.json();
 
-                // Buscar si ya existían iframes guardados para esta temporada en el borrador
                 const existingSeason = fetchedTmdbDraft.seasons.find(s => s.seasonNumber == seasonNumber);
 
                 const episodes = (seasonData.episodes || []).map(ep => {
@@ -1214,7 +1445,6 @@
                     };
                 });
 
-                // Actualizar o insertar temporada en fetchedTmdbDraft
                 if (existingSeason) {
                     existingSeason.episodes = episodes;
                 } else {
@@ -1275,9 +1505,6 @@
             }
         }
 
-        // =====================================================================
-        // PUBLICAR / EXPORTAR / IMPORTAR RESPALDO JSON PARA GITHUB PAGES
-        // =====================================================================
         function publishCatalogJSON() {
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(catalog, null, 2));
             const dlAnchor = document.createElement('a');
@@ -1287,10 +1514,6 @@
             dlAnchor.click();
             dlAnchor.remove();
             showToast('Descargado catalog.json — Súbelo a tu GitHub junto a index.html', 'success');
-        }
-
-        function exportCatalogJSON() {
-            publishCatalogJSON();
         }
 
         function importCatalogJSON(event) {
@@ -1314,13 +1537,8 @@
             reader.readAsText(file);
         }
 
-        // =====================================================================
-        // RENDERIZADO DEL HERO BANNER
-        // =====================================================================
         function renderHero() {
             const heroSection = document.getElementById('hero-section');
-            
-            // Ocultar Hero si el usuario está buscando o viendo una pestaña específica distinta a Inicio
             if (searchQuery !== '' || currentFilter !== 'all') {
                 heroSection.classList.add('hidden');
                 return;
@@ -1338,11 +1556,9 @@
             document.getElementById('hero-title').textContent = featuredItem.title;
             document.getElementById('hero-synopsis').textContent = featuredItem.synopsis;
 
-            // Botón Reproducir ahora
             const playBtn = document.getElementById('hero-play-btn');
             playBtn.onclick = () => openPlayerModal(featuredItem.id);
 
-            // Botón Mi Lista
             const watchBtn = document.getElementById('hero-watchlist-btn');
             const isInList = watchlist.includes(featuredItem.id);
             watchBtn.innerHTML = isInList 
@@ -1357,9 +1573,6 @@
             lucide.createIcons();
         }
 
-        // =====================================================================
-        // FILTROS Y RENDERIZADO DEL CATÁLOGO
-        // =====================================================================
         function setFilter(filter) {
             if (filter === 'watchlist' && !currentUser) {
                 openAuthModal('login', () => setFilter('watchlist'));
@@ -1367,8 +1580,6 @@
             }
 
             currentFilter = filter;
-            
-            // Actualizar estilos visuales de botones de navegación
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 const isSelected = btn.getAttribute('data-nav') === filter;
                 if (isSelected) {
@@ -1397,7 +1608,6 @@
         function renderCatalog() {
             const container = document.getElementById('catalog-container');
             
-            // Ajustar margen superior cuando el Hero está oculto
             if (searchQuery !== '' || currentFilter !== 'all') {
                 container.classList.remove('-mt-4');
                 container.classList.add('pt-28', 'md:pt-28');
@@ -1406,7 +1616,6 @@
                 container.classList.remove('pt-28', 'md:pt-28');
             }
 
-            // Filtrar elementos según búsqueda y pestaña activa
             let filtered = catalog.filter(item => {
                 const matchesSearch = item.title.toLowerCase().includes(searchQuery) || 
                                       item.genre.toLowerCase().includes(searchQuery) ||
@@ -1419,7 +1628,6 @@
                 return true;
             });
 
-            // Si no hay resultados
             if (filtered.length === 0) {
                 container.innerHTML = `
                     <div class="flex flex-col items-center justify-center py-20 text-center bg-brand-surface/50 rounded-2xl border border-brand-border">
@@ -1441,7 +1649,6 @@
                 return;
             }
 
-            // Vista en cuadrícula unificada (cuando se busca o se filtra por pestaña específica)
             if (searchQuery !== '' || currentFilter !== 'all') {
                 const sectionTitles = {
                     movie: 'Catálogo de Películas',
@@ -1469,9 +1676,7 @@
                 return;
             }
 
-            // Vista por Categorías (Página Principal "Inicio")
             const categories = ['Tendencias', 'Películas de Acción', 'Ciencia Ficción', 'Series Populares'];
-            // Incluir cualquier categoría extra creada por el usuario
             catalog.forEach(item => {
                 if (!categories.includes(item.category)) {
                     categories.push(item.category);
@@ -1503,9 +1708,6 @@
             lucide.createIcons();
         }
 
-        /**
-         * Genera el HTML de una tarjeta interactiva de película/serie
-         */
         function createMediaCardHTML(item) {
             const isInWatchlist = watchlist.includes(item.id);
             const fallbackPoster = `https://placehold.co/400x600/1A1D26/FFFFFF?text=${encodeURIComponent(item.title)}`;
@@ -1515,7 +1717,6 @@
                     onclick="openPlayerModal('${item.id}')"
                     class="media-card group relative bg-brand-card rounded-xl overflow-hidden border border-brand-border/80 cursor-pointer shadow-lg"
                 >
-                    <!-- Aspect Ratio 2:3 para póster -->
                     <div class="relative aspect-[2/3] w-full overflow-hidden bg-brand-surface">
                         <img 
                             src="${item.poster}" 
@@ -1524,22 +1725,15 @@
                             onerror="this.src='${fallbackPoster}'"
                             class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
                         >
-                        
-                        <!-- Etiqueta superior izquierda (Tipo) -->
                         <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
                             <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-black/75 backdrop-blur-md text-white border border-white/10">
                                 ${item.type === 'series' ? 'Serie' : 'Película'}
                             </span>
-                            ${item.isCustom ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-brand-red text-white">Custom</span>` : ''}
                         </div>
-
-                        <!-- Calificación superior derecha -->
                         <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 backdrop-blur-md text-amber-400 text-xs font-bold flex items-center gap-1 border border-white/10">
                             <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
                             <span>${item.rating}</span>
                         </div>
-
-                        <!-- Overlay interactivo al pasar el cursor -->
                         <div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5">
                             <div class="flex items-center justify-between gap-2 mb-2.5">
                                 <button 
@@ -1559,8 +1753,6 @@
                             <p class="text-xs text-gray-300 line-clamp-2 mb-1">${item.synopsis}</p>
                         </div>
                     </div>
-
-                    <!-- Pie de tarjeta siempre visible -->
                     <div class="p-3 bg-brand-card">
                         <h3 class="text-sm font-bold text-white truncate group-hover:text-brand-red transition-colors">
                             ${item.title}
@@ -1574,11 +1766,7 @@
             `;
         }
 
-        // =====================================================================
-        // MODAL DE REPRODUCTOR IFRAME, SERVIDORES Y EPISODIOS
-        // =====================================================================
         function openPlayerModal(mediaId) {
-            // Bloqueo de reproducción si el usuario no ha iniciado sesión (salvo Modo Admin activo)
             if (!currentUser && !isAdminMode) {
                 openAuthModal('login', () => openPlayerModal(mediaId));
                 return;
@@ -1592,7 +1780,6 @@
             activeEpisodeIndex = 0;
             activeServerIndex = 0;
 
-            // Rellenar metadatos del modal
             document.getElementById('modal-badge').textContent = media.type === 'series' ? 'SERIE' : 'PELÍCULA';
             document.getElementById('modal-title').textContent = media.title;
             document.getElementById('modal-rating').innerHTML = `<i data-lucide="star" class="w-4 h-4 fill-amber-400"></i> ${media.rating}`;
@@ -1603,7 +1790,6 @@
             document.getElementById('modal-cast').textContent = media.cast || 'No disponible';
             document.getElementById('modal-category').textContent = media.category;
 
-            // Botón de editar iframes y botón de eliminar en el reproductor (solo visibles en Modo Admin)
             const editBtn = document.getElementById('modal-edit-btn');
             if (editBtn) {
                 editBtn.classList.toggle('hidden', !isAdminMode);
@@ -1624,7 +1810,6 @@
 
             updateModalWatchlistButton();
 
-            // Configurar controles si es Serie o Película
             const seriesControls = document.getElementById('series-controls');
             if (media.type === 'series' && media.seasons && media.seasons.length > 0) {
                 seriesControls.classList.remove('hidden');
@@ -1635,7 +1820,6 @@
 
             updatePlayerIframeAndServers();
 
-            // Mostrar modal
             const modal = document.getElementById('player-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1648,7 +1832,6 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             
-            // Detener reproducción limpiando el src del iframe y del reproductor nativo
             const iframeEl = document.getElementById('video-iframe');
             if (iframeEl) iframeEl.src = '';
             const nativeVid = document.getElementById('native-video-player');
@@ -1723,23 +1906,6 @@
             updatePlayerIframeAndServers();
         }
 
-        function openPopupPlayer(event, url) {
-            if (event) event.preventDefault();
-            if (!url || url === '#') return;
-            const width = 960;
-            const height = 540;
-            const left = Math.max(0, (window.screen.width - width) / 2);
-            const top = Math.max(0, (window.screen.height - height) / 2);
-            const popup = window.open(
-                url,
-                'MorvehTVPlayer',
-                `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no,status=no,toolbar=no,menubar=no`
-            );
-            if (!popup) {
-                window.open(url, '_blank', 'noopener,noreferrer');
-            }
-        }
-
         function switchLuluMirror(newDomain) {
             if (!activeMedia) return;
             let servers = [];
@@ -1757,10 +1923,29 @@
             showToast(`Cambiado a espejo ${newDomain}`, 'info');
         }
 
+        function openPopupPlayer(customUrl = null) {
+            const directLink = document.getElementById('banner-direct-link');
+            const url = customUrl || (directLink ? directLink.href : '');
+            if (!url || url === '#') return;
+
+            const width = Math.min(1100, window.screen.width - 80);
+            const height = Math.min(640, window.screen.height - 100);
+            const left = Math.max(0, (window.screen.width - width) / 2);
+            const top = Math.max(0, (window.screen.height - height) / 2);
+
+            const popup = window.open(
+                url,
+                'MorvehTVPlayer',
+                `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no,status=no,menubar=no,toolbar=no`
+            );
+            if (!popup) {
+                window.open(url, '_blank', 'noopener,noreferrer');
+            }
+        }
+
         function updatePlayerIframeAndServers() {
             if (!activeMedia) return;
 
-            // Obtener la lista de servidores según si es película o episodio de serie
             let servers = [];
             if (activeMedia.type === 'series' && activeMedia.seasons) {
                 const episode = activeMedia.seasons[activeSeasonIndex]?.episodes[activeEpisodeIndex];
@@ -1771,7 +1956,6 @@
 
             if (servers.length === 0) return;
 
-            // Asegurar índice válido y renderizar botones de servidores
             if (activeServerIndex >= servers.length) activeServerIndex = 0;
             const serverContainer = document.getElementById('server-buttons-container');
             if (serverContainer) {
@@ -1799,16 +1983,9 @@
             const bannerFallback = document.getElementById('iframe-fallback-banner');
             const bannerDirectLink = document.getElementById('banner-direct-link');
             const luluMirrorControls = document.getElementById('lulu-mirror-controls');
-            const blockedOverlay = document.getElementById('iframe-blocked-overlay');
             const nativeVideo = document.getElementById('native-video-player');
             const targetUrl = extractIframeSrc(servers[activeServerIndex].url);
 
-            if (blockedOverlay) {
-                blockedOverlay.classList.add('hidden');
-                blockedOverlay.classList.remove('flex');
-            }
-
-            // Detectar si es un stream directo (.mp4, .m3u8, .webm) para reproducirlo nativamente sin iframe
             const isDirectStream = /\.(mp4|m3u8|webm|mkv)(\?.*)?$/i.test(targetUrl);
 
             if (window.activeHlsInstance) {
@@ -1844,7 +2021,6 @@
                     luluMirrorControls.classList.toggle('flex', isLuluHost);
                 }
 
-                // Reconstruir el nodo iframe limpio sin atributos que disparen bloqueos en Lulustream
                 const newIframe = document.createElement('iframe');
                 newIframe.id = 'video-iframe';
                 newIframe.title = 'Reproductor de Video';
@@ -1862,48 +2038,6 @@
 
             if (fallbackLink) {
                 fallbackLink.href = targetUrl;
-                fallbackLink.onclick = (e) => {
-                    e.preventDefault();
-                    openPopupPlayer(targetUrl);
-                };
-            }
-            if (bannerDirectLink) {
-                bannerDirectLink.href = targetUrl;
-                bannerDirectLink.onclick = (e) => {
-                    e.preventDefault();
-                    openPopupPlayer(targetUrl);
-                };
-            }
-            if (bannerFallback) {
-                bannerFallback.classList.toggle('hidden', !targetUrl || isDirectStream);
-            }
-
-            lucide.createIcons();
-        }
-
-        /**
-         * Abre el vídeo en una ventana emergente limpia centrada cuando el host externo
-         * bloquea la incrustación mediante cabeceras X-Frame-Options / CSP.
-         */
-        function openPopupPlayer(customUrl = null) {
-            const directLink = document.getElementById('banner-direct-link');
-            const url = customUrl || (directLink ? directLink.href : '');
-            if (!url || url === '#') return;
-
-            const width = Math.min(1100, window.screen.width - 80);
-            const height = Math.min(640, window.screen.height - 100);
-            const left = Math.max(0, (window.screen.width - width) / 2);
-            const top = Math.max(0, (window.screen.height - height) / 2);
-
-            window.open(
-                url,
-                'MorvehTVPlayer',
-                `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=no,status=no,menubar=no,toolbar=no`
-            );
-        }
-
-            if (fallbackLink) {
-                fallbackLink.href = targetUrl;
             }
             if (bannerDirectLink) {
                 bannerDirectLink.href = targetUrl;
@@ -1915,9 +2049,6 @@
             lucide.createIcons();
         }
 
-        // =====================================================================
-        // GESTIÓN DE MI LISTA (WATCHLIST POR USUARIO)
-        // =====================================================================
         function toggleWatchlist(mediaId) {
             if (!currentUser) {
                 openAuthModal('login', () => toggleWatchlist(mediaId));
@@ -1964,9 +2095,6 @@
             lucide.createIcons();
         }
 
-        // =====================================================================
-        // SISTEMA DE REGISTRO, LOGIN Y CONTROL DE INVITACIONES
-        // =====================================================================
         function initAuthSystem() {
             try {
                 registeredUsers = JSON.parse(localStorage.getItem('morvehtv_users_v1') || '[]');
@@ -2222,9 +2350,6 @@
             lucide.createIcons();
         }
 
-        // =====================================================================
-        // PANEL ADMINISTRACIÓN: AÑADIR Y EDITAR CONTENIDO TMDB + IFRAMES
-        // =====================================================================
         function openAddModal(existingMedia = null) {
             editingMediaId = existingMedia ? existingMedia.id : null;
             fetchedTmdbDraft = existingMedia ? JSON.parse(JSON.stringify(existingMedia)) : null;
@@ -2385,9 +2510,6 @@
             showToast('Catálogo restaurado a los valores originales', 'info');
         }
 
-        // =====================================================================
-        // UTILIDADES UI (TOASTS Y TECLADO)
-        // =====================================================================
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -2405,19 +2527,16 @@
             container.appendChild(toast);
             lucide.createIcons();
 
-            // Animar entrada
             requestAnimationFrame(() => {
                 toast.classList.remove('translate-y-2', 'opacity-0');
             });
 
-            // Auto-eliminar tras 3 segundos
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
             }, 3000);
         }
 
-        // Cerrar modales con la tecla Escape
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closePlayerModal();
@@ -2429,7 +2548,6 @@
             }
         });
 
-        // Iniciar aplicación al cargar el DOM
         window.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
