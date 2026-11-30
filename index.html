@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineStream | Películas y Series en Streaming</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            red: '#E50914',
+                            redHover: '#F40612',
+                            dark: '#0B0C10',
+                            surface: '#14161D',
+                            card: '#1A1D26',
+                            border: '#262A36'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0B0C10;
+            color: #F3F4F6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Ocultar barras de desplazamiento en carruseles manteniendo funcionalidad */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Gradientes cinematográficos para el Hero */
+        .hero-gradient-bottom {
+            background: linear-gradient(to top, #0B0C10 5%, rgba(11, 12, 16, 0.85) 35%, rgba(11, 12, 16, 0.1) 100%);
+        }
+        .hero-gradient-left {
+            background: linear-gradient(to right, rgba(11, 12, 16, 0.95) 15%, rgba(11, 12, 16, 0.5) 55%, rgba(11, 12, 16, 0) 100%);
+        }
+
+        /* Animación suave para tarjetas */
+        .media-card {
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s ease;
+        }
+        .media-card:hover {
+            transform: translateY(-6px) scale(1.03);
+            z-index: 20;
+        }
+
+        /* Contenedor responsivo 16:9 para iframes */
+        .iframe-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* Relación 16:9 */
+            background-color: #000;
+            overflow: hidden;
+        }
+        .iframe-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-red selection:text-white">
+
+    <!-- Notificación Toast Flotante (Reemplazo elegante de alert) -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Barra de Navegación Superior Fija -->
+    <header id="navbar" class="fixed top-0 inset-x-0 z-40 transition-all duration-300 bg-gradient-to-b from-black/90 via-black/60 to-transparent">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 md:h-20 gap-4">
+                
+                <!-- Logo y Enlaces de Navegación -->
+                <div class="flex items-center gap-6 lg:gap-10">
+                    <a href="#" onclick="setFilter('all'); return false;" class="flex items-center gap-2 group">
+                        <div class="w-9 h-9 rounded-lg bg-brand-red flex items-center justify-center shadow-lg shadow-brand-red/30 group-hover:scale-105 transition-transform">
+                            <i data-lucide="play" class="w-5 h-5 text-white fill-white ml-0.5"></i>
+                        </div>
+                        <span class="text-xl md:text-2xl font-extrabold tracking-tight text-white">
+                            CINE<span class="text-brand-red">STREAM</span>
+                        </span>
+                    </a>
+
+                    <!-- Navegación Desktop -->
+                    <nav class="hidden md:flex items-center gap-1 lg:gap-2">
+                        <button data-nav="all" onclick="setFilter('all')" class="nav-btn active px-3.5 py-2 rounded-lg text-sm font-medium transition-colors text-white bg-white/10">
+                            Inicio
+                        </button>
+                        <button data-nav="movie" onclick="setFilter('movie')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-colors text-gray-300 hover:text-white hover:bg-white/5">
+                            Películas
+                        </button>
+                        <button data-nav="series" onclick="setFilter('series')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-colors text-gray-300 hover:text-white hover:bg-white/5">
+                            Series
+                        </button>
+                        <button data-nav="watchlist" onclick="setFilter('watchlist')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-colors text-gray-300 hover:text-white hover:bg-white/5 flex items-center gap-1.5">
+                            <span>Mi Lista</span>
+                            <span id="watchlist-badge" class="hidden px-1.5 py-0.5 text-xs font-bold bg-brand-red text-white rounded-full">0</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Buscador y Botón Añadir Iframe -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Buscador en tiempo real -->
+                    <div class="relative flex items-center">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none"></i>
+                        <input 
+                            type="text" 
+                            id="search-input" 
+                            placeholder="Título, género..." 
+                            class="w-36 sm:w-52 lg:w-64 pl-9 pr-8 py-2 bg-brand-surface/90 border border-brand-border rounded-xl text-sm text-white placeholder-gray-400 focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red transition-all"
+                        >
+                        <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 text-gray-400 hover:text-white">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Botón Panel Añadir Contenido -->
+                    <button 
+                        onclick="openApiModal()" 
+                        id="api-status-btn"
+                        class="flex items-center gap-1.5 px-3 py-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-200 text-sm font-medium rounded-xl transition-all whitespace-nowrap"
+                        title="Configurar API Key de TMDb"
+                    >
+                        <span id="api-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span class="hidden lg:inline">API TMDb</span>
+                    </button>
+
+                    <button 
+                        onclick="openAddModal()" 
+                        class="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-brand-red hover:bg-brand-redHover text-white text-sm font-semibold rounded-xl shadow-lg shadow-brand-red/25 transition-all active:scale-95 whitespace-nowrap"
+                        title="Añadir película o serie desde TMDb"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Añadir Contenido</span>
+                        <span class="sm:hidden">Añadir</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navegación Móvil (Sub-barra responsiva) -->
+            <div class="flex md:hidden items-center justify-around py-2 border-t border-white/10 overflow-x-auto no-scrollbar gap-1">
+                <button data-nav="all" onclick="setFilter('all')" class="nav-btn active px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-white/10 whitespace-nowrap">
+                    Inicio
+                </button>
+                <button data-nav="movie" onclick="setFilter('movie')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium text-gray-300 whitespace-nowrap">
+                    Películas
+                </button>
+                <button data-nav="series" onclick="setFilter('series')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium text-gray-300 whitespace-nowrap">
+                    Series
+                </button>
+                <button data-nav="watchlist" onclick="setFilter('watchlist')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium text-gray-300 whitespace-nowrap">
+                    Mi Lista
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="min-h-screen pb-20">
+        
+        <!-- Hero Banner Destacado -->
+        <section id="hero-section" class="relative w-full h-[72vh] min-h-[480px] max-h-[760px] flex items-end overflow-hidden">
+            <!-- Imagen de fondo dinámica -->
+            <img 
+                id="hero-backdrop" 
+                src="" 
+                alt="Destacado" 
+                class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700"
+                onerror="this.src='https://placehold.co/1920x1080/14161D/FFFFFF?text=CineStream+Destacado'"
+            >
+            <!-- Capas de gradiente -->
+            <div class="absolute inset-0 hero-gradient-left"></div>
+            <div class="absolute inset-0 hero-gradient-bottom"></div>
+
+            <!-- Información del Hero -->
+            <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-12 md:pb-16">
+                <div class="max-w-2xl space-y-4">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span class="px-2.5 py-1 text-xs font-bold uppercase tracking-wider bg-brand-red text-white rounded-md shadow">
+                            Destacado
+                        </span>
+                        <span id="hero-type" class="px-2.5 py-1 text-xs font-semibold bg-white/15 backdrop-blur-md text-gray-200 rounded-md">
+                            Película
+                        </span>
+                        <span id="hero-rating" class="flex items-center gap-1 text-xs font-bold text-amber-400 bg-black/40 px-2.5 py-1 rounded-md border border-amber-400/30">
+                            <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> 9.2
+                        </span>
+                        <span id="hero-year" class="text-xs font-medium text-gray-300">2024</span>
+                        <span id="hero-genre" class="text-xs font-medium text-gray-300">• Ciencia Ficción</span>
+                    </div>
+
+                    <h1 id="hero-title" class="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight">
+                        Cargando título...
+                    </h1>
+
+                    <p id="hero-synopsis" class="text-sm sm:text-base text-gray-300 line-clamp-3 leading-relaxed">
+                        Cargando sinopsis...
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-3 pt-2">
+                        <button 
+                            id="hero-play-btn"
+                            class="flex items-center gap-2.5 px-6 py-3.5 bg-white hover:bg-gray-200 text-black font-bold rounded-xl shadow-xl transition-all active:scale-95"
+                        >
+                            <i data-lucide="play" class="w-5 h-5 fill-black"></i>
+                            <span>Reproducir ahora</span>
+                        </button>
+                        <button 
+                            id="hero-watchlist-btn"
+                            class="flex items-center gap-2 px-5 py-3.5 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-semibold rounded-xl border border-white/20 transition-all active:scale-95"
+                        >
+                            <i data-lucide="plus" class="w-5 h-5"></i>
+                            <span>Añadir a Mi Lista</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contenedor del Catálogo (Categorías o Resultados Filtrados) -->
+        <section id="catalog-container" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 relative z-20 space-y-10">
+            <!-- Renderizado dinámico mediante JS -->
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-brand-border bg-brand-surface/50 py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-400">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-white">CINE<span class="text-brand-red">STREAM</span></span>
+                <span>• Metadatos impulsados por TMDb API (es-ES) y reproductores Iframe.</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <button onclick="exportCatalogJSON()" class="text-xs text-gray-300 hover:text-white flex items-center gap-1 transition-colors">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar JSON
+                </button>
+                <label class="text-xs text-gray-300 hover:text-white flex items-center gap-1 cursor-pointer transition-colors">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar JSON
+                    <input type="file" accept=".json" onchange="importCatalogJSON(event)" class="hidden">
+                </label>
+                <button onclick="resetCatalogData()" class="text-xs text-gray-400 hover:text-white underline transition-colors">
+                    Restaurar demo
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: REPRODUCTOR IFRAME Y DETALLES                                -->
+    <!-- ===================================================================== -->
+    <div id="player-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-4 md:p-6 overflow-y-auto">
+        <div class="relative w-full max-w-5xl bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto animate-fadeIn">
+            
+            <!-- Cabecera del Modal -->
+            <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-brand-card border-b border-brand-border">
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <span id="modal-badge" class="px-2 py-0.5 text-xs font-bold uppercase bg-brand-red text-white rounded">
+                        HD
+                    </span>
+                    <h2 id="modal-title" class="text-base sm:text-lg font-bold text-white truncate">
+                        Título de la película
+                    </h2>
+                </div>
+                <button 
+                    onclick="closePlayerModal()" 
+                    class="p-2 rounded-xl bg-white/5 hover:bg-brand-red text-gray-300 hover:text-white transition-colors"
+                    aria-label="Cerrar reproductor"
+                >
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Área del Reproductor Iframe 16:9 -->
+            <div class="iframe-container bg-black">
+                <iframe 
+                    id="video-iframe"
+                    src=""
+                    title="Reproductor de Video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                    allowfullscreen
+                ></iframe>
+            </div>
+
+            <!-- Barra de Controles: Selector de Servidores y Temporadas/Episodios -->
+            <div class="p-4 sm:p-6 bg-brand-card/60 border-b border-brand-border space-y-4">
+                
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <!-- Selector de Servidores -->
+                    <div class="space-y-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                            <i data-lucide="server" class="w-3.5 h-3.5 text-brand-red"></i>
+                            Selecciona un Servidor de Reproducción:
+                        </span>
+                        <div id="server-buttons" class="flex flex-wrap gap-2">
+                            <!-- Botones generados dinámicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Acciones rápidas (Mi Lista / Eliminar si es personalizado) -->
+                    <div class="flex items-center gap-2 self-start md:self-end">
+                        <button 
+                            id="modal-edit-btn"
+                            class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all"
+                            title="Añadir o editar enlaces iframe"
+                        >
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Editar Iframes</span>
+                        </button>
+                        <button 
+                            id="modal-watchlist-btn"
+                            class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all"
+                        >
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Mi Lista</span>
+                        </button>
+                        <button 
+                            id="modal-delete-btn"
+                            class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/50 transition-all"
+                            title="Eliminar del catálogo"
+                        >
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selector de Temporadas y Episodios (Solo visible para Series) -->
+                <div id="series-controls" class="hidden pt-3 border-t border-brand-border/80 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-brand-red"></i>
+                            <span class="text-sm font-bold text-white">Episodios</span>
+                        </div>
+                        
+                        <!-- Dropdown de Temporada -->
+                        <div class="flex items-center gap-2">
+                            <label for="season-select" class="text-xs text-gray-400">Temporada:</label>
+                            <select 
+                                id="season-select" 
+                                onchange="handleSeasonChange()"
+                                class="bg-brand-surface border border-brand-border text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand-red"
+                            >
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Lista horizontal/grid de Episodios -->
+                    <div id="episodes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pr-1">
+                        <!-- Episodios generados dinámicamente -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Información Detallada del Título -->
+            <div class="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="md:col-span-2 space-y-3">
+                    <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+                        <span id="modal-rating" class="flex items-center gap-1 font-bold text-amber-400">
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i> 8.9
+                        </span>
+                        <span id="modal-year" class="text-gray-300 font-medium">2024</span>
+                        <span id="modal-duration" class="px-2 py-0.5 bg-white/10 rounded text-gray-300">2h 15m</span>
+                        <span id="modal-genre" class="text-brand-red font-semibold">Ciencia Ficción</span>
+                    </div>
+                    <p id="modal-synopsis" class="text-sm text-gray-300 leading-relaxed">
+                        Descripción completa de la obra.
+                    </p>
+                </div>
+
+                <div class="space-y-2 text-xs sm:text-sm bg-brand-card/40 p-4 rounded-xl border border-brand-border/60">
+                    <div>
+                        <span class="text-gray-400 block">Reparto principal:</span>
+                        <span id="modal-cast" class="text-gray-200 font-medium">Actor 1, Actor 2, Actor 3</span>
+                    </div>
+                    <div class="pt-2 border-t border-brand-border/50">
+                        <span class="text-gray-400 block">Categoría:</span>
+                        <span id="modal-category" class="text-gray-200 font-medium">Tendencias</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: PANEL ADMINISTRACIÓN / AUTORELLENO TMDB + IFRAME             -->
+    <!-- ===================================================================== -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 overflow-y-auto">
+        <div class="relative w-full max-w-3xl bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden my-auto">
+            
+            <div class="flex items-center justify-between px-6 py-4 bg-brand-card border-b border-brand-border">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-red/20 text-brand-red flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 id="add-modal-title" class="text-lg font-bold text-white">Añadir desde TMDb + Iframe</h3>
+                        <p class="text-xs text-gray-400">Introduce el ID o URL de TMDb para rellenar todo y pega tu código &lt;iframe&gt;</p>
+                    </div>
+                </div>
+                <button onclick="closeAddModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                
+                <!-- Paso 1: Buscador Automático TMDb -->
+                <div class="p-4 rounded-xl bg-brand-card/80 border border-brand-border space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
+                            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                            1. Obtener Ficha Automática (TMDb es-ES)
+                        </span>
+                        <button type="button" onclick="openApiModal()" class="text-xs text-sky-400 hover:underline">
+                            Configurar API Key TMDb
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <!-- Selector Tipo -->
+                        <div class="sm:col-span-3">
+                            <select id="tmdb-type-select" onchange="handleTypeSelectChange()" class="w-full px-3 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-brand-red">
+                                <option value="movie">Película</option>
+                                <option value="tv">Serie</option>
+                            </select>
+                        </div>
+                        <!-- Input ID o URL TMDb -->
+                        <div class="sm:col-span-6">
+                            <input 
+                                type="text" 
+                                id="tmdb-id-input" 
+                                placeholder="ID TMDb (ej. 693134) o URL themoviedb.org/..." 
+                                oninput="detectTmdbUrlInput(this.value)"
+                                class="w-full px-3.5 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                            >
+                        </div>
+                        <!-- Botón Fetch -->
+                        <div class="sm:col-span-3">
+                            <button 
+                                type="button" 
+                                id="fetch-tmdb-btn"
+                                onclick="fetchFromTMDb()" 
+                                class="w-full py-2.5 px-3 bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-sky-600/20"
+                            >
+                                <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                                <span>Autorellenar</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vista Previa de los Metadatos Obtenidos -->
+                    <div id="tmdb-preview-card" class="hidden pt-3 border-t border-brand-border/70 flex flex-col sm:flex-row gap-4 items-start">
+                        <img id="preview-poster" src="" alt="Póster" class="w-20 h-28 object-cover rounded-lg border border-white/10 shrink-0">
+                        <div class="space-y-1.5 flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h4 id="preview-title" class="text-base font-bold text-white truncate">Título</h4>
+                                <span id="preview-year" class="px-2 py-0.5 text-xs bg-white/10 rounded text-gray-300">2024</span>
+                                <span id="preview-rating" class="text-xs font-bold text-amber-400">★ 8.5</span>
+                            </div>
+                            <p id="preview-genres" class="text-xs text-brand-red font-medium">Géneros</p>
+                            <p id="preview-synopsis" class="text-xs text-gray-300 line-clamp-3 leading-relaxed">Sinopsis...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paso 2: Formulario de Guardado y Pegado de Código Iframe -->
+                <form id="add-content-form" onsubmit="handleSaveTmdbContent(event)" class="space-y-4">
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Categoría en tu portada</label>
+                            <select id="input-category" class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-brand-red">
+                                <option value="Tendencias">Tendencias</option>
+                                <option value="Películas de Acción">Películas de Acción</option>
+                                <option value="Ciencia Ficción">Ciencia Ficción</option>
+                                <option value="Series Populares">Series Populares</option>
+                                <option value="Estrenos">Estrenos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-300 mb-1">Título (autorellenado)</label>
+                            <input type="text" id="input-title" required placeholder="Se rellena al pulsar Autorellenar..." class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white focus:outline-none focus:border-brand-red">
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN A: IFRAMES PARA PELÍCULA -->
+                    <div id="movie-iframe-section" class="space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                                <i data-lucide="code-2" class="w-4 h-4 text-brand-red"></i>
+                                2. Pega el Código &lt;iframe&gt; de la Película
+                            </span>
+                            <button type="button" onclick="addMovieServerField()" class="text-xs text-emerald-400 hover:underline flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir otro servidor
+                            </button>
+                        </div>
+
+                        <div id="movie-servers-container" class="space-y-2.5">
+                            <!-- Generado dinámicamente -->
+                        </div>
+                        <p class="text-[11px] text-gray-400">
+                            Puedes pegar la etiqueta completa <code class="text-gray-300">&lt;iframe src="..." ...&gt;&lt;/iframe&gt;</code> o directamente la URL <code class="text-gray-300">https://...</code>. El sistema extraerá el enlace automáticamente.
+                        </p>
+                    </div>
+
+                    <!-- SECCIÓN B: TEMPORADAS Y EPISODIOS PARA SERIE (DESDE TMDB) -->
+                    <div id="series-iframe-section" class="hidden space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
+                                <i data-lucide="layers" class="w-4 h-4 text-brand-red"></i>
+                                2. Episodios de TMDb — Pega el &lt;iframe&gt; de cada capítulo
+                            </span>
+                            
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs text-gray-400">Temporada:</label>
+                                <select 
+                                    id="admin-season-select" 
+                                    onchange="loadTmdbSeasonEpisodes(this.value)"
+                                    class="bg-brand-surface border border-brand-border text-white text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-brand-red"
+                                >
+                                    <option value="">Primero pulsa Autorellenar</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="admin-episodes-container" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                            <p class="text-xs text-gray-400 italic py-4 text-center">
+                                Introduce el ID de la serie arriba y pulsa "Autorellenar" para cargar sus temporadas y capítulos reales desde TMDb.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-brand-border">
+                        <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-white/10 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-brand-red hover:bg-brand-redHover text-white shadow-lg shadow-brand-red/25 transition-all">
+                            Guardar en Catálogo
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: CONFIGURACIÓN DE API KEY DE TMDB                             -->
+    <!-- ===================================================================== -->
+    <div id="api-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+        <div class="relative w-full max-w-md bg-brand-surface border border-brand-border rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 bg-brand-card border-b border-brand-border">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="key" class="w-4 h-4 text-sky-400"></i>
+                    Configurar API Key de TMDb
+                </h3>
+                <button onclick="closeApiModal()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-gray-300 leading-relaxed">
+                    Para rellenar automáticamente portadas, sinopsis, notas y capítulos en español, introduce tu <strong>Clave de API (v3 auth)</strong> gratuita de The Movie Database.
+                </p>
+                <div class="p-3 rounded-xl bg-brand-card border border-brand-border text-xs text-gray-400 space-y-1">
+                    <p class="font-semibold text-gray-200">¿Cómo conseguirla gratis en 1 minuto?</p>
+                    <ol class="list-decimal list-inside space-y-0.5">
+                        <li>Regístrate en <a href="https://www.themoviedb.org/signup" target="_blank" class="text-sky-400 underline">themoviedb.org</a></li>
+                        <li>Ve a <strong>Ajustes &rarr; API &rarr; Crear</strong> (tipo Desarrollador)</li>
+                        <li>Copia la <strong>Clave de la API (v3)</strong> y pégala aquí abajo.</li>
+                    </ol>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-300 mb-1">API Key (v3 auth)</label>
+                    <input 
+                        type="text" 
+                        id="tmdb-api-key-input" 
+                        placeholder="Ej. a1b2c3d4e5f6g7h8i9j0..." 
+                        class="w-full px-3.5 py-2.5 bg-brand-card border border-brand-border rounded-xl text-sm text-white font-mono focus:outline-none focus:border-sky-500"
+                    >
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeApiModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-gray-300 hover:bg-white/10">
+                        Cerrar
+                    </button>
+                    <button type="button" onclick="saveTmdbApiKey()" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white">
+                        Guardar API Key
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE APLICACIÓN JAVASCRIPT (TMDB + IFRAME PARSER)                -->
+    <!-- ===================================================================== -->
+    <script>
+        const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+        const TMDB_IMG_POSTER = 'https://image.tmdb.org/t/p/w500';
+        const TMDB_IMG_BACKDROP = 'https://image.tmdb.org/t/p/w1280';
+
+        /**
+         * CATÁLOGO INICIAL DE EJEMPLO
+         */
+        const DEFAULT_CATALOG = [
+            {
+                id: 'movie-693134',
+                tmdbId: 693134,
+                title: 'Dune: Parte Dos',
+                type: 'movie',
+                category: 'Tendencias',
+                genre: 'Ciencia ficción, Aventura',
+                year: 2024,
+                rating: '8.3',
+                duration: '2h 47m',
+                cast: 'Timothée Chalamet, Zendaya, Rebecca Ferguson, Javier Bardem',
+                poster: 'https://image.tmdb.org/t/p/w500/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg',
+                backdrop: 'https://image.tmdb.org/t/p/w1280/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg',
+                synopsis: 'Sigue el viaje mítico de Paul Atreides mientras se une a Chani y los Fremen en una guerra de venganza contra los conspiradores que destruyeron a su familia.',
+                featured: true,
+                servers: [
+                    { name: 'Servidor 1 (Tráiler Oficial)', url: 'https://www.youtube.com/embed/Way9Dexny3w?autoplay=1&rel=0' },
+                    { name: 'Servidor 2 (Español)', url: 'https://www.youtube.com/embed/_YUzQa_1RCE?autoplay=1&rel=0' }
+                ]
+            },
+            {
+                id: 'series-100088',
+                tmdbId: 100088,
+                title: 'The Last of Us',
+                type: 'series',
+                category: 'Series Populares',
+                genre: 'Drama',
+                year: 2023,
+                rating: '8.6',
+                duration: '2 Temporadas',
+                cast: 'Pedro Pascal, Bella Ramsey, Gabriel Luna',
+                poster: 'https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg',
+                backdrop: 'https://image.tmdb.org/t/p/w1280/uDgy6hyPd82kOHh6I95FLtLnj6p.jpg',
+                synopsis: 'Veinte años después de la destrucción de la civilización moderna, Joel, un superviviente endurecido, es contratado para sacar de contrabando a Ellie, una niña de 14 años, de una opresiva zona de cuarentena.',
+                seasons: [
+                    {
+                        seasonNumber: 1,
+                        episodes: [
+                            {
+                                number: 1,
+                                title: 'Cuando estés perdido en la oscuridad',
+                                duration: '81m',
+                                servers: [
+                                    { name: 'Servidor 1', url: 'https://www.youtube.com/embed/uLtkt8BonwM?autoplay=1&rel=0' }
+                                ]
+                            },
+                            {
+                                number: 2,
+                                title: 'Infectados',
+                                duration: '53m',
+                                servers: [
+                                    { name: 'Servidor 1', url: 'https://www.youtube.com/embed/rBRrdpQ0yc0?autoplay=1&rel=0' }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'movie-603692',
+                tmdbId: 603692,
+                title: 'John Wick 4',
+                type: 'movie',
+                category: 'Películas de Acción',
+                genre: 'Acción, Suspense, Crimen',
+                year: 2023,
+                rating: '7.7',
+                duration: '2h 50m',
+                cast: 'Keanu Reeves, Donnie Yen, Bill Skarsgård',
+                poster: 'https://image.tmdb.org/t/p/w500/vZloFAK7NmvMGKE7VkF5UHaz0I.jpg',
+                backdrop: 'https://image.tmdb.org/t/p/w1280/7I6VUdPj6tQECNHdviJkUHD2u89.jpg',
+                synopsis: 'John Wick descubre un camino para derrotar a la Alta Mesa. Pero para poder ganar su libertad, Wick deberá enfrentarse a un nuevo rival con poderosas alianzas en todo el mundo.',
+                servers: [
+                    { name: 'Servidor 1 (Tráiler)', url: 'https://www.youtube.com/embed/qEVUtrk8_B4?autoplay=1&rel=0' }
+                ]
+            }
+        ];
+
+        // =====================================================================
+        // ESTADO GLOBAL
+        // =====================================================================
+        let catalog = [];
+        let watchlist = [];
+        let tmdbApiKey = '';
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        // Estado del reproductor
+        let activeMedia = null;
+        let activeSeasonIndex = 0;
+        let activeEpisodeIndex = 0;
+        let activeServerIndex = 0;
+
+        // Estado temporal del formulario TMDb
+        let fetchedTmdbDraft = null;
+        let editingMediaId = null;
+
+        // =====================================================================
+        // INICIALIZACIÓN
+        // =====================================================================
+        function initApp() {
+            tmdbApiKey = localStorage.getItem('cinestream_tmdb_key') || '';
+            updateApiStatusIndicator();
+
+            const savedCatalog = localStorage.getItem('cinestream_catalog_v2');
+            if (savedCatalog) {
+                try {
+                    catalog = JSON.parse(savedCatalog);
+                } catch (e) {
+                    catalog = [...DEFAULT_CATALOG];
+                }
+            } else {
+                catalog = [...DEFAULT_CATALOG];
+                saveCatalogToStorage();
+            }
+
+            const savedWatchlist = localStorage.getItem('cinestream_watchlist');
+            if (savedWatchlist) {
+                try {
+                    watchlist = JSON.parse(savedWatchlist);
+                } catch (e) {
+                    watchlist = [];
+                }
+            }
+
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById('clear-search').classList.toggle('hidden', searchQuery === '');
+                renderCatalog();
+            });
+
+            window.addEventListener('scroll', () => {
+                const navbar = document.getElementById('navbar');
+                if (window.scrollY > 30) {
+                    navbar.classList.add('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
+                    navbar.classList.remove('bg-gradient-to-b');
+                } else {
+                    navbar.classList.remove('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
+                    navbar.classList.add('bg-gradient-to-b');
+                }
+            });
+
+            updateWatchlistBadge();
+            renderHero();
+            renderCatalog();
+            lucide.createIcons();
+        }
+
+        function saveCatalogToStorage() {
+            localStorage.setItem('cinestream_catalog_v2', JSON.stringify(catalog));
+        }
+
+        // =====================================================================
+        // GESTIÓN DE API KEY TMDB
+        // =====================================================================
+        function openApiModal() {
+            document.getElementById('tmdb-api-key-input').value = tmdbApiKey;
+            const modal = document.getElementById('api-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveTmdbApiKey() {
+            const val = document.getElementById('tmdb-api-key-input').value.trim();
+            tmdbApiKey = val;
+            localStorage.setItem('cinestream_tmdb_key', tmdbApiKey);
+            updateApiStatusIndicator();
+            closeApiModal();
+            showToast(tmdbApiKey ? 'API Key de TMDb guardada correctamente' : 'API Key eliminada', 'success');
+        }
+
+        function updateApiStatusIndicator() {
+            const dot = document.getElementById('api-dot');
+            if (!dot) return;
+            if (tmdbApiKey) {
+                dot.classList.remove('bg-amber-400');
+                dot.classList.add('bg-emerald-400');
+            } else {
+                dot.classList.add('bg-amber-400');
+                dot.classList.remove('bg-emerald-400');
+            }
+        }
+
+        // =====================================================================
+        // PARSER DE CÓDIGO <IFRAME>
+        // =====================================================================
+        /**
+         * Extrae limpiamente la URL 'src' tanto si el usuario pega:
+         * 1) <iframe width="560" height="315" src="https://..." frameborder="0" allowfullscreen></iframe>
+         * 2) https://... (URL directa)
+         * También convierte enlaces normales de YouTube/Vimeo a formato embed.
+         */
+        function extractIframeSrc(rawInput) {
+            if (!rawInput) return '';
+            let value = rawInput.trim();
+
+            // Si contiene etiqueta <iframe ... src="...">
+            if (value.toLowerCase().includes('<iframe')) {
+                const srcMatch = value.match(/src\s*=\s*["']([^"']+)["']/i);
+                if (srcMatch && srcMatch[1]) {
+                    value = srcMatch[1].trim();
+                }
+            }
+
+            // Normalizar URLs estándar de YouTube
+            const ytMatch = value.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
+            }
+
+            // Normalizar URLs estándar de Vimeo
+            const vimeoMatch = value.match(/vimeo\.com\/(\d+)/);
+            if (vimeoMatch && vimeoMatch[1] && !value.includes('player.vimeo.com')) {
+                return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
+            }
+
+            return value;
+        }
+
+        // =====================================================================
+        // INTEGRACIÓN CON TMDB API (AUTORELLENO EN ESPAÑOL)
+        // =====================================================================
+        function detectTmdbUrlInput(val) {
+            // Detecta si pegan https://www.themoviedb.org/movie/693134-dune-part-two o /tv/100088
+            const movieMatch = val.match(/themoviedb\.org\/movie\/(\d+)/i);
+            if (movieMatch) {
+                document.getElementById('tmdb-type-select').value = 'movie';
+                document.getElementById('tmdb-id-input').value = movieMatch[1];
+                handleTypeSelectChange();
+                return;
+            }
+            const tvMatch = val.match(/themoviedb\.org\/tv\/(\d+)/i);
+            if (tvMatch) {
+                document.getElementById('tmdb-type-select').value = 'tv';
+                document.getElementById('tmdb-id-input').value = tvMatch[1];
+                handleTypeSelectChange();
+            }
+        }
+
+        function handleTypeSelectChange() {
+            const type = document.getElementById('tmdb-type-select').value;
+            const movieSec = document.getElementById('movie-iframe-section');
+            const seriesSec = document.getElementById('series-iframe-section');
+            const categorySelect = document.getElementById('input-category');
+
+            if (type === 'tv') {
+                movieSec.classList.add('hidden');
+                seriesSec.classList.remove('hidden');
+                categorySelect.value = 'Series Populares';
+            } else {
+                movieSec.classList.remove('hidden');
+                seriesSec.classList.add('hidden');
+                categorySelect.value = 'Tendencias';
+            }
+        }
+
+        async function fetchFromTMDb() {
+            if (!tmdbApiKey) {
+                showToast('Primero configura tu API Key gratuita de TMDb', 'info');
+                openApiModal();
+                return;
+            }
+
+            const type = document.getElementById('tmdb-type-select').value; // 'movie' o 'tv'
+            const rawId = document.getElementById('tmdb-id-input').value.trim();
+            const idMatch = rawId.match(/(\d+)/);
+
+            if (!idMatch) {
+                showToast('Introduce un ID numérico válido de TMDb', 'info');
+                return;
+            }
+
+            const tmdbId = idMatch[1];
+            const btn = document.getElementById('fetch-tmdb-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> <span>Cargando...</span>`;
+
+            try {
+                const url = `${TMDB_BASE_URL}/${type}/${tmdbId}?api_key=${encodeURIComponent(tmdbApiKey)}&language=es-ES&append_to_response=credits`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    if (response.status === 401) throw new Error('API Key de TMDb inválida.');
+                    if (response.status === 404) throw new Error('No se encontró ese ID en TMDb.');
+                    throw new Error('Error al conectar con TMDb.');
+                }
+
+                const data = await response.json();
+
+                // Extraer reparto principal (top 4)
+                const castList = data.credits?.cast?.slice(0, 4).map(c => c.name).join(', ') || 'No disponible';
+                const genresList = data.genres?.map(g => g.name).join(', ') || 'General';
+                const releaseDate = type === 'movie' ? data.release_date : data.first_air_date;
+                const year = releaseDate ? parseInt(releaseDate.split('-')[0], 10) : new Date().getFullYear();
+                const title = type === 'movie' ? data.title : data.name;
+                const rating = data.vote_average ? data.vote_average.toFixed(1) : '8.0';
+                const poster = data.poster_path ? `${TMDB_IMG_POSTER}${data.poster_path}` : `https://placehold.co/500x750/1A1D26/FFFFFF?text=${encodeURIComponent(title)}`;
+                const backdrop = data.backdrop_path ? `${TMDB_IMG_BACKDROP}${data.backdrop_path}` : poster;
+
+                let duration = 'HD';
+                if (type === 'movie' && data.runtime) {
+                    const h = Math.floor(data.runtime / 60);
+                    const m = data.runtime % 60;
+                    duration = h > 0 ? `${h}h ${m}m` : `${m}m`;
+                } else if (type === 'tv' && data.number_of_seasons) {
+                    duration = `${data.number_of_seasons} Temporada${data.number_of_seasons > 1 ? 's' : ''}`;
+                }
+
+                // Guardar borrador con los datos oficiales de TMDb
+                fetchedTmdbDraft = {
+                    tmdbId: parseInt(tmdbId, 10),
+                    title,
+                    type: type === 'tv' ? 'series' : 'movie',
+                    genre: genresList,
+                    year,
+                    rating,
+                    duration,
+                    cast: castList,
+                    poster,
+                    backdrop,
+                    synopsis: data.overview || 'Sin sinopsis disponible en español.',
+                    seasons: []
+                };
+
+                // Actualizar interfaz de vista previa
+                document.getElementById('input-title').value = title;
+                document.getElementById('preview-poster').src = poster;
+                document.getElementById('preview-title').textContent = title;
+                document.getElementById('preview-year').textContent = year;
+                document.getElementById('preview-rating').textContent = `★ ${rating}`;
+                document.getElementById('preview-genres').textContent = genresList;
+                document.getElementById('preview-synopsis').textContent = fetchedTmdbDraft.synopsis;
+                document.getElementById('tmdb-preview-card').classList.remove('hidden');
+
+                // Si es una serie, poblar el selector de temporadas reales de TMDb
+                if (type === 'tv' && Array.isArray(data.seasons)) {
+                    const validSeasons = data.seasons.filter(s => s.season_number > 0);
+                    const seasonSelect = document.getElementById('admin-season-select');
+                    
+                    if (validSeasons.length > 0) {
+                        seasonSelect.innerHTML = validSeasons.map(s => `
+                            <option value="${s.season_number}">Temporada ${s.season_number} (${s.episode_count} eps.)</option>
+                        `).join('');
+                        
+                        // Cargar automáticamente los capítulos de la Temporada 1
+                        await loadTmdbSeasonEpisodes(validSeasons[0].season_number);
+                    }
+                }
+
+                showToast(`Datos de "${title}" cargados desde TMDb`, 'success');
+            } catch (err) {
+                showToast(err.message, 'info');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * Obtiene todos los episodios reales de una temporada desde TMDb (es-ES)
+         * y genera una caja de texto por cada episodio para pegar solo el código <iframe>.
+         */
+        async function loadTmdbSeasonEpisodes(seasonNumber) {
+            if (!fetchedTmdbDraft || !tmdbApiKey || !seasonNumber) return;
+
+            const container = document.getElementById('admin-episodes-container');
+            container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">Cargando lista de episodios de TMDb...</p>`;
+
+            try {
+                const url = `${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}/season/${seasonNumber}?api_key=${encodeURIComponent(tmdbApiKey)}&language=es-ES`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('No se pudieron cargar los episodios.');
+                const seasonData = await res.json();
+
+                // Buscar si ya existían iframes guardados para esta temporada en el borrador
+                const existingSeason = fetchedTmdbDraft.seasons.find(s => s.seasonNumber == seasonNumber);
+
+                const episodes = (seasonData.episodes || []).map(ep => {
+                    const prevEp = existingSeason?.episodes.find(e => e.number === ep.episode_number);
+                    return {
+                        number: ep.episode_number,
+                        title: ep.name || `Episodio ${ep.episode_number}`,
+                        duration: ep.runtime ? `${ep.runtime}m` : '45m',
+                        servers: prevEp ? prevEp.servers : []
+                    };
+                });
+
+                // Actualizar o insertar temporada en fetchedTmdbDraft
+                if (existingSeason) {
+                    existingSeason.episodes = episodes;
+                } else {
+                    fetchedTmdbDraft.seasons.push({
+                        seasonNumber: parseInt(seasonNumber, 10),
+                        episodes
+                    });
+                }
+
+                renderAdminEpisodesInputs(seasonNumber, episodes);
+            } catch (err) {
+                container.innerHTML = `<p class="text-xs text-red-400 text-center py-3">${err.message}</p>`;
+            }
+        }
+
+        function renderAdminEpisodesInputs(seasonNumber, episodes) {
+            const container = document.getElementById('admin-episodes-container');
+            container.innerHTML = episodes.map(ep => {
+                const currentIframeVal = ep.servers[0]?.url || '';
+                return `
+                    <div class="p-2.5 rounded-xl bg-brand-surface border border-brand-border flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div class="sm:w-5/12 flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-0.5 text-xs font-bold bg-brand-red/20 text-brand-red rounded shrink-0">
+                                E${ep.number}
+                            </span>
+                            <span class="text-xs font-medium text-gray-200 truncate" title="${ep.title}">
+                                ${ep.title}
+                            </span>
+                        </div>
+                        <div class="sm:w-7/12">
+                            <input 
+                                type="text" 
+                                data-season="${seasonNumber}"
+                                data-ep="${ep.number}"
+                                value="${currentIframeVal}"
+                                oninput="updateDraftEpisodeIframe(${seasonNumber}, ${ep.number}, this.value)"
+                                placeholder='Pega aquí el <iframe src="..."> del Ep. ${ep.number}'
+                                class="w-full px-3 py-1.5 bg-brand-card border border-brand-border rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                            >
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateDraftEpisodeIframe(seasonNum, epNum, rawVal) {
+            if (!fetchedTmdbDraft) return;
+            const season = fetchedTmdbDraft.seasons.find(s => s.seasonNumber == seasonNum);
+            if (!season) return;
+            const ep = season.episodes.find(e => e.number == epNum);
+            if (!ep) return;
+
+            const extracted = extractIframeSrc(rawVal);
+            if (extracted) {
+                ep.servers = [{ name: 'Servidor 1', url: extracted }];
+            } else {
+                ep.servers = [];
+            }
+        }
+
+        // =====================================================================
+        // GESTIÓN DE SERVIDORES DE PELÍCULA EN EL MODAL
+        // =====================================================================
+        function addMovieServerField(nameVal = '', urlVal = '') {
+            const container = document.getElementById('movie-servers-container');
+            const index = container.children.length + 1;
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-2 items-center movie-server-row';
+            row.innerHTML = `
+                <div class="sm:col-span-4">
+                    <input 
+                        type="text" 
+                        value="${nameVal || `Servidor ${index}`}" 
+                        placeholder="Nombre (ej. Castellano)"
+                        class="server-name-input w-full px-3 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs text-white focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <div class="sm:col-span-7">
+                    <input 
+                        type="text" 
+                        value="${urlVal}" 
+                        placeholder='Pega código <iframe src="..."></iframe> o URL'
+                        class="server-code-input w-full px-3 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs text-white font-mono focus:outline-none focus:border-brand-red"
+                    >
+                </div>
+                <div class="sm:col-span-1 flex justify-end">
+                    <button type="button" onclick="this.closest('.movie-server-row').remove()" class="p-2 text-gray-400 hover:text-red-400" title="Quitar servidor">
+                        <i data-lucide="trash" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function openAddModal(editItem = null) {
+            editingMediaId = editItem ? editItem.id : null;
+            fetchedTmdbDraft = editItem ? JSON.parse(JSON.stringify(editItem)) : null;
+
+            document.getElementById('add-modal-title').textContent = editItem 
+                ? `Editar Iframes: ${editItem.title}` 
+                : 'Añadir desde TMDb + Iframe';
+
+            const serversContainer = document.getElementById('movie-servers-container');
+            serversContainer.innerHTML = '';
+
+            if (editItem) {
+                document.getElementById('tmdb-type-select').value = editItem.type === 'series' ? 'tv' : 'movie';
+                document.getElementById('tmdb-id-input').value = editItem.tmdbId || '';
+                document.getElementById('input-title').value = editItem.title;
+                document.getElementById('input-category').value = editItem.category;
+
+                document.getElementById('preview-poster').src = editItem.poster;
+                document.getElementById('preview-title').textContent = editItem.title;
+                document.getElementById('preview-year').textContent = editItem.year;
+                document.getElementById('preview-rating').textContent = `★ ${editItem.rating}`;
+                document.getElementById('preview-genres').textContent = editItem.genre;
+                document.getElementById('preview-synopsis').textContent = editItem.synopsis;
+                document.getElementById('tmdb-preview-card').classList.remove('hidden');
+
+                handleTypeSelectChange();
+
+                if (editItem.type === 'movie') {
+                    (editItem.servers || []).forEach(s => addMovieServerField(s.name, s.url));
+                    if (serversContainer.children.length === 0) addMovieServerField();
+                } else if (editItem.seasons && editItem.seasons.length > 0) {
+                    const seasonSelect = document.getElementById('admin-season-select');
+                    seasonSelect.innerHTML = editItem.seasons.map(s => `
+                        <option value="${s.seasonNumber}">Temporada ${s.seasonNumber}</option>
+                    `).join('');
+                    renderAdminEpisodesInputs(editItem.seasons[0].seasonNumber, editItem.seasons[0].episodes);
+                }
+            } else {
+                document.getElementById('tmdb-type-select').value = 'movie';
+                document.getElementById('tmdb-id-input').value = '';
+                document.getElementById('input-title').value = '';
+                document.getElementById('tmdb-preview-card').classList.add('hidden');
+                handleTypeSelectChange();
+                addMovieServerField('Servidor 1 (Principal)', '');
+            }
+
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+            fetchedTmdbDraft = null;
+            editingMediaId = null;
+        }
+
+        function handleSaveTmdbContent(event) {
+            event.preventDefault();
+
+            const type = document.getElementById('tmdb-type-select').value === 'tv' ? 'series' : 'movie';
+            const title = document.getElementById('input-title').value.trim();
+            const category = document.getElementById('input-category').value;
+
+            if (!title) {
+                showToast('Pulsa "Autorellenar" con un ID de TMDb primero', 'info');
+                return;
+            }
+
+            const baseData = fetchedTmdbDraft || {
+                tmdbId: Date.now(),
+                title,
+                type,
+                genre: 'General',
+                year: new Date().getFullYear(),
+                rating: '8.5',
+                duration: 'HD',
+                cast: 'Reparto TMDb',
+                poster: `https://placehold.co/500x750/1A1D26/E50914?text=${encodeURIComponent(title)}`,
+                backdrop: `https://placehold.co/1280x720/14161D/FFFFFF?text=${encodeURIComponent(title)}`,
+                synopsis: 'Sin sinopsis disponible.'
+            };
+
+            baseData.title = title;
+            baseData.category = category;
+            baseData.type = type;
+
+            if (type === 'movie') {
+                const rows = document.querySelectorAll('.movie-server-row');
+                const servers = [];
+                rows.forEach((row, idx) => {
+                    const sName = row.querySelector('.server-name-input').value.trim() || `Servidor ${idx + 1}`;
+                    const sRaw = row.querySelector('.server-code-input').value.trim();
+                    const sUrl = extractIframeSrc(sRaw);
+                    if (sUrl) {
+                        servers.push({ name: sName, url: sUrl });
+                    }
+                });
+
+                if (servers.length === 0) {
+                    showToast('Pega al menos un código <iframe> o URL válida', 'info');
+                    return;
+                }
+                baseData.servers = servers;
+            } else {
+                // Filtrar temporadas y episodios que tengan al menos 1 iframe pegado
+                const validSeasons = (baseData.seasons || [])
+                    .map(s => ({
+                        seasonNumber: s.seasonNumber,
+                        episodes: s.episodes.filter(ep => ep.servers && ep.servers.length > 0)
+                    }))
+                    .filter(s => s.episodes.length > 0);
+
+                if (validSeasons.length === 0) {
+                    showToast('Pega el código <iframe> en al menos un episodio de la serie', 'info');
+                    return;
+                }
+                baseData.seasons = validSeasons;
+            }
+
+            if (editingMediaId) {
+                const idx = catalog.findIndex(item => item.id === editingMediaId);
+                if (idx !== -1) {
+                    catalog[idx] = { ...catalog[idx], ...baseData };
+                }
+                showToast(`"${title}" actualizado correctamente`, 'success');
+            } else {
+                baseData.id = `${type}-${baseData.tmdbId}-${Date.now()}`;
+                catalog.unshift(baseData);
+                showToast(`"${title}" añadido al catálogo`, 'success');
+            }
+
+            saveCatalogToStorage();
+            closeAddModal();
+            renderHero();
+            renderCatalog();
+        }
+
+        // =====================================================================
+        // EXPORTAR / IMPORTAR RESPALDO JSON
+        // =====================================================================
+        function exportCatalogJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(catalog, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `cinestream-catalogo-${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+            showToast('Catálogo exportado en JSON', 'success');
+        }
+
+        function importCatalogJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        catalog = imported;
+                        saveCatalogToStorage();
+                        renderHero();
+                        renderCatalog();
+                        showToast(`Se importaron ${imported.length} títulos correctamente`, 'success');
+                    }
+                } catch (err) {
+                    showToast('El archivo JSON no es válido', 'info');
+                }
+            };
+            reader.readAsText(file);
+        }
+                        ]
+                    },
+                    {
+                        seasonNumber: 2,
+                        episodes: [
+                            {
+                                number: 1,
+                                title: 'Días Futuros (Adelanto)',
+                                duration: '60m',
+                                servers: [
+                                    { name: 'Servidor 1 (Teaser Temporada 2)', url: 'https://www.youtube.com/embed/_zHPsmXCjB0?autoplay=1&rel=0' }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'cosmos-odyssey',
+                title: 'Crónicas del Cosmos: Universo Abierto',
+                type: 'series',
+                category: 'Series Populares',
+                genre: 'Documental, Ciencia Ficción',
+                year: 2024,
+                rating: '9.3',
+                duration: '1 Temporada',
+                cast: 'Narración Especial, NASA & ESA Archives',
+                poster: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80',
+                backdrop: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=80',
+                synopsis: 'Un viaje visual extraordinario a través de los confines del espacio-tiempo, explorando agujeros negros, nebulosas distantes y los misterios de la materia oscura.',
+                seasons: [
+                    {
+                        seasonNumber: 1,
+                        episodes: [
+                            {
+                                number: 1,
+                                title: 'El Nacimiento de las Estrellas',
+                                duration: '45m',
+                                servers: [
+                                    { name: 'Servidor 1 (YouTube 4K)', url: 'https://www.youtube.com/embed/libKVRa01L8?autoplay=1&rel=0' },
+                                    { name: 'Servidor 2 (Vimeo Space)', url: 'https://player.vimeo.com/video/108650530?autoplay=1' }
+                                ]
+                            },
+                            {
+                                number: 2,
+                                title: 'Horizonte de Sucesos',
+                                duration: '48m',
+                                servers: [
+                                    { name: 'Servidor 1 (YouTube HD)', url: 'https://www.youtube.com/embed/QqsLTNkzvaY?autoplay=1&rel=0' }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'spring-fantasy',
+                title: 'Spring: Guardiana de las Estaciones',
+                type: 'movie',
+                category: 'Tendencias',
+                genre: 'Animación, Fantasía',
+                year: 2023,
+                rating: '8.3',
+                duration: '8m (Cortometraje)',
+                cast: 'Blender Animation Studio',
+                poster: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
+                backdrop: 'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1600&q=80',
+                synopsis: 'Una joven pastora y su fiel perro se enfrentan a antiguos espíritus ancestrales para continuar el ciclo eterno de las estaciones en un bosque místico.',
+                servers: [
+                    { name: 'Servidor 1 (YouTube 4K)', url: 'https://www.youtube.com/embed/WhWc3b3KhnY?autoplay=1&rel=0' },
+                    { name: 'Servidor 2 (Vimeo HD)', url: 'https://player.vimeo.com/video/328416207?autoplay=1' }
+                ]
+            }
+        ];
+
+        // =====================================================================
+        // ESTADO GLOBAL DE LA APLICACIÓN
+        // =====================================================================
+        let catalog = [];
+        let watchlist = [];
+        let currentFilter = 'all'; // 'all', 'movie', 'series', 'watchlist'
+        let searchQuery = '';
+        
+        // Estado activo del reproductor
+        let activeMedia = null;
+        let activeSeasonIndex = 0;
+        let activeEpisodeIndex = 0;
+        let activeServerIndex = 0;
+
+        // =====================================================================
+        // INICIALIZACIÓN Y PERSISTENCIA (localStorage)
+        // =====================================================================
+        function initApp() {
+            // Cargar catálogo desde localStorage o usar por defecto
+            const savedCatalog = localStorage.getItem('cinestream_catalog');
+            if (savedCatalog) {
+                try {
+                    catalog = JSON.parse(savedCatalog);
+                } catch (e) {
+                    catalog = [...DEFAULT_CATALOG];
+                }
+            } else {
+                catalog = [...DEFAULT_CATALOG];
+                localStorage.setItem('cinestream_catalog', JSON.stringify(catalog));
+            }
+
+            // Cargar Mi Lista
+            const savedWatchlist = localStorage.getItem('cinestream_watchlist');
+            if (savedWatchlist) {
+                try {
+                    watchlist = JSON.parse(savedWatchlist);
+                } catch (e) {
+                    watchlist = [];
+                }
+            }
+
+            // Configurar listener del buscador
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById('clear-search').classList.toggle('hidden', searchQuery === '');
+                renderCatalog();
+            });
+
+            // Efecto de fondo en la barra superior al hacer scroll
+            window.addEventListener('scroll', () => {
+                const navbar = document.getElementById('navbar');
+                if (window.scrollY > 30) {
+                    navbar.classList.add('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
+                    navbar.classList.remove('bg-gradient-to-b');
+                } else {
+                    navbar.classList.remove('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
+                    navbar.classList.add('bg-gradient-to-b');
+                }
+            });
+
+            updateWatchlistBadge();
+            renderHero();
+            renderCatalog();
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // RENDERIZADO DEL HERO BANNER
+        // =====================================================================
+        function renderHero() {
+            const heroSection = document.getElementById('hero-section');
+            
+            // Ocultar Hero si el usuario está buscando o viendo una pestaña específica distinta a Inicio
+            if (searchQuery !== '' || currentFilter !== 'all') {
+                heroSection.classList.add('hidden');
+                return;
+            }
+            heroSection.classList.remove('hidden');
+
+            const featuredItem = catalog.find(item => item.featured) || catalog[0];
+            if (!featuredItem) return;
+
+            document.getElementById('hero-backdrop').src = featuredItem.backdrop || featuredItem.poster;
+            document.getElementById('hero-type').textContent = featuredItem.type === 'series' ? 'Serie Original' : 'Película Destacada';
+            document.getElementById('hero-rating').innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> ${featuredItem.rating}`;
+            document.getElementById('hero-year').textContent = featuredItem.year;
+            document.getElementById('hero-genre').textContent = `• ${featuredItem.genre}`;
+            document.getElementById('hero-title').textContent = featuredItem.title;
+            document.getElementById('hero-synopsis').textContent = featuredItem.synopsis;
+
+            // Botón Reproducir ahora
+            const playBtn = document.getElementById('hero-play-btn');
+            playBtn.onclick = () => openPlayerModal(featuredItem.id);
+
+            // Botón Mi Lista
+            const watchBtn = document.getElementById('hero-watchlist-btn');
+            const isInList = watchlist.includes(featuredItem.id);
+            watchBtn.innerHTML = isInList 
+                ? `<i data-lucide="check" class="w-5 h-5 text-emerald-400"></i><span>En Mi Lista</span>`
+                : `<i data-lucide="plus" class="w-5 h-5"></i><span>Añadir a Mi Lista</span>`;
+            
+            watchBtn.onclick = () => {
+                toggleWatchlist(featuredItem.id);
+                renderHero();
+            };
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // FILTROS Y RENDERIZADO DEL CATÁLOGO
+        // =====================================================================
+        function setFilter(filter) {
+            currentFilter = filter;
+            
+            // Actualizar estilos visuales de botones de navegación
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-nav') === filter;
+                if (isSelected) {
+                    btn.classList.add('text-white', 'bg-white/10');
+                    btn.classList.remove('text-gray-300');
+                } else {
+                    btn.classList.remove('text-white', 'bg-white/10');
+                    btn.classList.add('text-gray-300');
+                }
+            });
+
+            renderHero();
+            renderCatalog();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            searchQuery = '';
+            document.getElementById('clear-search').classList.add('hidden');
+            renderHero();
+            renderCatalog();
+        }
+
+        function renderCatalog() {
+            const container = document.getElementById('catalog-container');
+            
+            // Ajustar margen superior cuando el Hero está oculto
+            if (searchQuery !== '' || currentFilter !== 'all') {
+                container.classList.remove('-mt-4');
+                container.classList.add('pt-28', 'md:pt-28');
+            } else {
+                container.classList.add('-mt-4');
+                container.classList.remove('pt-28', 'md:pt-28');
+            }
+
+            // Filtrar elementos según búsqueda y pestaña activa
+            let filtered = catalog.filter(item => {
+                const matchesSearch = item.title.toLowerCase().includes(searchQuery) || 
+                                      item.genre.toLowerCase().includes(searchQuery) ||
+                                      item.category.toLowerCase().includes(searchQuery);
+                if (!matchesSearch) return false;
+
+                if (currentFilter === 'movie') return item.type === 'movie';
+                if (currentFilter === 'series') return item.type === 'series';
+                if (currentFilter === 'watchlist') return watchlist.includes(item.id);
+                return true;
+            });
+
+            // Si no hay resultados
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-20 text-center bg-brand-surface/50 rounded-2xl border border-brand-border">
+                        <div class="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
+                            <i data-lucide="film" class="w-8 h-8 text-gray-500"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">No se encontraron títulos</h3>
+                        <p class="text-sm text-gray-400 max-w-md mb-6">
+                            ${currentFilter === 'watchlist' 
+                                ? 'Aún no has guardado ninguna película o serie en Mi Lista.' 
+                                : 'No hay coincidencias con tu búsqueda actual. Prueba con otro término o añade un nuevo iframe.'}
+                        </p>
+                        <button onclick="setFilter('all'); clearSearch();" class="px-5 py-2.5 bg-brand-red hover:bg-brand-redHover text-white text-sm font-semibold rounded-xl transition-colors">
+                            Explorar todo el catálogo
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // Vista en cuadrícula unificada (cuando se busca o se filtra por pestaña específica)
+            if (searchQuery !== '' || currentFilter !== 'all') {
+                const sectionTitles = {
+                    movie: 'Catálogo de Películas',
+                    series: 'Catálogo de Series',
+                    watchlist: 'Mi Lista Personal',
+                    all: `Resultados para "${searchQuery}"`
+                };
+                const title = searchQuery !== '' ? `Resultados para "${searchQuery}"` : sectionTitles[currentFilter];
+
+                container.innerHTML = `
+                    <div class="space-y-5">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl font-bold text-white flex items-center gap-2.5">
+                                <span class="w-1.5 h-6 bg-brand-red rounded-full"></span>
+                                ${title}
+                                <span class="text-sm font-normal text-gray-400">(${filtered.length})</span>
+                            </h2>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
+                            ${filtered.map(item => createMediaCardHTML(item)).join('')}
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // Vista por Categorías (Página Principal "Inicio")
+            const categories = ['Tendencias', 'Películas de Acción', 'Ciencia Ficción', 'Series Populares'];
+            // Incluir cualquier categoría extra creada por el usuario
+            catalog.forEach(item => {
+                if (!categories.includes(item.category)) {
+                    categories.push(item.category);
+                }
+            });
+
+            let html = '';
+            categories.forEach(category => {
+                const itemsInCategory = filtered.filter(item => item.category === category);
+                if (itemsInCategory.length === 0) return;
+
+                html += `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2.5">
+                                <span class="w-1.5 h-5 bg-brand-red rounded-full"></span>
+                                ${category}
+                            </h2>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+                            ${itemsInCategory.map(item => createMediaCardHTML(item)).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        /**
+         * Genera el HTML de una tarjeta interactiva de película/serie
+         */
+        function createMediaCardHTML(item) {
+            const isInWatchlist = watchlist.includes(item.id);
+            const fallbackPoster = `https://placehold.co/400x600/1A1D26/FFFFFF?text=${encodeURIComponent(item.title)}`;
+
+            return `
+                <article 
+                    onclick="openPlayerModal('${item.id}')"
+                    class="media-card group relative bg-brand-card rounded-xl overflow-hidden border border-brand-border/80 cursor-pointer shadow-lg"
+                >
+                    <!-- Aspect Ratio 2:3 para póster -->
+                    <div class="relative aspect-[2/3] w-full overflow-hidden bg-brand-surface">
+                        <img 
+                            src="${item.poster}" 
+                            alt="${item.title}" 
+                            loading="lazy"
+                            onerror="this.src='${fallbackPoster}'"
+                            class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
+                        >
+                        
+                        <!-- Etiqueta superior izquierda (Tipo) -->
+                        <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-black/75 backdrop-blur-md text-white border border-white/10">
+                                ${item.type === 'series' ? 'Serie' : 'Película'}
+                            </span>
+                            ${item.isCustom ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-brand-red text-white">Custom</span>` : ''}
+                        </div>
+
+                        <!-- Calificación superior derecha -->
+                        <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 backdrop-blur-md text-amber-400 text-xs font-bold flex items-center gap-1 border border-white/10">
+                            <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                            <span>${item.rating}</span>
+                        </div>
+
+                        <!-- Overlay interactivo al pasar el cursor -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5">
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <button 
+                                    class="w-10 h-10 rounded-full bg-brand-red text-white flex items-center justify-center shadow-lg shadow-brand-red/40 hover:scale-110 transition-transform"
+                                    title="Reproducir ahora"
+                                >
+                                    <i data-lucide="play" class="w-5 h-5 fill-white ml-0.5"></i>
+                                </button>
+                                <button 
+                                    onclick="event.stopPropagation(); toggleWatchlist('${item.id}');"
+                                    class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md text-white flex items-center justify-center border border-white/20 transition-colors"
+                                    title="${isInWatchlist ? 'Quitar de Mi Lista' : 'Añadir a Mi Lista'}"
+                                >
+                                    <i data-lucide="${isInWatchlist ? 'check' : 'plus'}" class="w-4 h-4 ${isInWatchlist ? 'text-emerald-400' : ''}"></i>
+                                </button>
+                            </div>
+                            <p class="text-xs text-gray-300 line-clamp-2 mb-1">${item.synopsis}</p>
+                        </div>
+                    </div>
+
+                    <!-- Pie de tarjeta siempre visible -->
+                    <div class="p-3 bg-brand-card">
+                        <h3 class="text-sm font-bold text-white truncate group-hover:text-brand-red transition-colors">
+                            ${item.title}
+                        </h3>
+                        <div class="flex items-center justify-between text-xs text-gray-400 mt-1">
+                            <span>${item.year}</span>
+                            <span class="truncate max-w-[70%] text-right">${item.genre.split(',')[0]}</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        // =====================================================================
+        // MODAL DE REPRODUCTOR IFRAME, SERVIDORES Y EPISODIOS
+        // =====================================================================
+        function openPlayerModal(mediaId) {
+            const media = catalog.find(item => item.id === mediaId);
+            if (!media) return;
+
+            activeMedia = media;
+            activeSeasonIndex = 0;
+            activeEpisodeIndex = 0;
+            activeServerIndex = 0;
+
+            // Rellenar metadatos del modal
+            document.getElementById('modal-badge').textContent = media.type === 'series' ? 'SERIE' : 'PELÍCULA';
+            document.getElementById('modal-title').textContent = media.title;
+            document.getElementById('modal-rating').innerHTML = `<i data-lucide="star" class="w-4 h-4 fill-amber-400"></i> ${media.rating}`;
+            document.getElementById('modal-year').textContent = media.year;
+            document.getElementById('modal-duration').textContent = media.duration || 'HD';
+            document.getElementById('modal-genre').textContent = media.genre;
+            // Botón de editar iframes y botón de eliminar en el reproductor
+            const editBtn = document.getElementById('modal-edit-btn');
+            if (editBtn) {
+                editBtn.onclick = () => {
+                    const itemToEdit = activeMedia;
+                    closePlayerModal();
+                    openAddModal(itemToEdit);
+                };
+            }
+
+            const deleteBtn = document.getElementById('modal-delete-btn');
+            if (deleteBtn) {
+                deleteBtn.onclick = () => deleteCustomMedia(media.id);
+            }
+
+            updateModalWatchlistButton();
+
+            // Configurar controles si es Serie o Película
+            const seriesControls = document.getElementById('series-controls');
+            if (media.type === 'series' && media.seasons && media.seasons.length > 0) {
+                seriesControls.classList.remove('hidden');
+                renderSeasonsAndEpisodes();
+            } else {
+                seriesControls.classList.add('hidden');
+            }
+
+            updatePlayerIframeAndServers();
+
+            // Mostrar modal
+            const modal = document.getElementById('player-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closePlayerModal() {
+            const modal = document.getElementById('player-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            
+            // Detener reproducción limpiando el src del iframe
+            document.getElementById('video-iframe').src = '';
+            document.body.style.overflow = '';
+            activeMedia = null;
+        }
+
+        function renderSeasonsAndEpisodes() {
+            if (!activeMedia || activeMedia.type !== 'series') return;
+
+            const seasonSelect = document.getElementById('season-select');
+            seasonSelect.innerHTML = activeMedia.seasons.map((season, idx) => `
+                <option value="${idx}" ${idx === activeSeasonIndex ? 'selected' : ''}>
+                    Temporada ${season.seasonNumber}
+                </option>
+            `).join('');
+
+            const currentSeason = activeMedia.seasons[activeSeasonIndex];
+            const episodesList = document.getElementById('episodes-list');
+
+            episodesList.innerHTML = currentSeason.episodes.map((ep, idx) => {
+                const isSelected = idx === activeEpisodeIndex;
+                return `
+                    <button 
+                        onclick="selectEpisode(${idx})"
+                        class="flex items-center justify-between p-2.5 rounded-xl text-left border transition-all ${
+                            isSelected 
+                                ? 'bg-brand-red/20 border-brand-red text-white' 
+                                : 'bg-brand-surface/80 border-brand-border text-gray-300 hover:bg-white/5'
+                        }"
+                    >
+                        <div class="flex items-center gap-2.5 overflow-hidden">
+                            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
+                                isSelected ? 'bg-brand-red text-white' : 'bg-white/10 text-gray-400'
+                            }">
+                                ${ep.number}
+                            </span>
+                            <span class="text-xs font-medium truncate">${ep.title}</span>
+                        </div>
+                        <span class="text-[11px] text-gray-400 ml-2 shrink-0">${ep.duration || ''}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function handleSeasonChange() {
+            activeSeasonIndex = parseInt(document.getElementById('season-select').value, 10);
+            activeEpisodeIndex = 0;
+            activeServerIndex = 0;
+            renderSeasonsAndEpisodes();
+            updatePlayerIframeAndServers();
+        }
+
+        function selectEpisode(episodeIdx) {
+            activeEpisodeIndex = episodeIdx;
+            activeServerIndex = 0;
+            renderSeasonsAndEpisodes();
+            updatePlayerIframeAndServers();
+        }
+
+        function selectServer(serverIdx) {
+            activeServerIndex = serverIdx;
+            updatePlayerIframeAndServers();
+        }
+
+        function updatePlayerIframeAndServers() {
+            if (!activeMedia) return;
+
+            // Obtener la lista de servidores según si es película o episodio de serie
+            let servers = [];
+            if (activeMedia.type === 'series' && activeMedia.seasons) {
+                const episode = activeMedia.seasons[activeSeasonIndex]?.episodes[activeEpisodeIndex];
+                servers = episode ? episode.servers : [];
+            } else {
+                servers = activeMedia.servers || [];
+            }
+
+            if (servers.length === 0) return;
+
+            // Asegurar índice válido
+            if (activeServerIndex >= servers.length) activeServerIndex = 0;
+
+            // Renderizar botones de servidores
+            const serverContainer = document.getElementById('server-buttons');
+            serverContainer.innerHTML = servers.map((srv, idx) => {
+                const isActive = idx === activeServerIndex;
+                return `
+                    <button 
+                        onclick="selectServer(${idx})"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
+                            isActive 
+                                ? 'bg-brand-red text-white shadow-md shadow-brand-red/30' 
+                                : 'bg-brand-surface hover:bg-white/10 text-gray-300 border border-brand-border'
+                        }"
+                    >
+                        <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+                        <span>${srv.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Actualizar dinámicamente el src del iframe
+            const iframe = document.getElementById('video-iframe');
+            const targetUrl = servers[activeServerIndex].url;
+            if (iframe.src !== targetUrl) {
+                iframe.src = targetUrl;
+            }
+
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // GESTIÓN DE "MI LISTA" (WATCHLIST)
+        // =====================================================================
+        function toggleWatchlist(mediaId) {
+            const index = watchlist.indexOf(mediaId);
+            if (index === -1) {
+                watchlist.push(mediaId);
+                showToast('Añadido a Mi Lista', 'success');
+            } else {
+                watchlist.splice(index, 1);
+                showToast('Eliminado de Mi Lista', 'info');
+            }
+
+            localStorage.setItem('cinestream_watchlist', JSON.stringify(watchlist));
+            updateWatchlistBadge();
+            renderCatalog();
+            if (activeMedia && activeMedia.id === mediaId) {
+                updateModalWatchlistButton();
+            }
+        }
+
+        function updateWatchlistBadge() {
+            const badge = document.getElementById('watchlist-badge');
+            if (watchlist.length > 0) {
+                badge.textContent = watchlist.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function updateModalWatchlistButton() {
+            if (!activeMedia) return;
+            const btn = document.getElementById('modal-watchlist-btn');
+            const isInList = watchlist.includes(activeMedia.id);
+            
+            btn.innerHTML = isInList
+                ? `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i><span>En Mi Lista</span>`
+                : `<i data-lucide="plus" class="w-4 h-4"></i><span>Mi Lista</span>`;
+            
+            btn.onclick = () => toggleWatchlist(activeMedia.id);
+            lucide.createIcons();
+        }
+
+        // =====================================================================
+        // PANEL ADMINISTRACIÓN: AÑADIR Y ELIMINAR IFRAMES PERSONALIZADOS
+        // =====================================================================
+        function openAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+            document.getElementById('add-content-form').reset();
+        }
+
+        function toggleSeriesFields() {
+            // Ajusta sugerencia de categoría automáticamente si se elige Serie
+            const type = document.querySelector('input[name="contentType"]:checked').value;
+            const categorySelect = document.getElementById('input-category');
+            if (type === 'series') {
+                categorySelect.value = 'Series Populares';
+            } else {
+                categorySelect.value = 'Tendencias';
+            }
+        }
+
+        /**
+         * Convierte enlaces estándar de YouTube/Vimeo a URLs embebibles si el usuario pega la URL del navegador
+         */
+        function normalizeEmbedUrl(url) {
+            if (!url) return '';
+            let cleanUrl = url.trim();
+
+            // YouTube watch?v=ID -> youtube.com/embed/ID
+            const ytMatch = cleanUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
+            }
+
+            // Vimeo vimeo.com/ID -> player.vimeo.com/video/ID
+            const vimeoMatch = cleanUrl.match(/vimeo\.com\/(\d+)/);
+            if (vimeoMatch && vimeoMatch[1] && !cleanUrl.includes('player.vimeo.com')) {
+                return `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`;
+            }
+
+            return cleanUrl;
+        }
+
+        function handleAddContent(event) {
+            event.preventDefault();
+
+            const type = document.querySelector('input[name="contentType"]:checked').value;
+            const title = document.getElementById('input-title').value.trim();
+            const year = parseInt(document.getElementById('input-year').value, 10) || 2025;
+            const category = document.getElementById('input-category').value;
+            const genre = document.getElementById('input-genre').value.trim();
+            const rawEmbed1 = document.getElementById('input-embed-1').value.trim();
+            const rawEmbed2 = document.getElementById('input-embed-2').value.trim();
+            const posterInput = document.getElementById('input-poster').value.trim();
+            const synopsis = document.getElementById('input-synopsis').value.trim() || 'Contenido añadido mediante reproductor iframe personalizado.';
+
+            const embed1 = normalizeEmbedUrl(rawEmbed1);
+            const embed2 = normalizeEmbedUrl(rawEmbed2);
+
+            const servers = [{ name: 'Servidor 1 (Principal)', url: embed1 }];
+            if (embed2) {
+                servers.push({ name: 'Servidor 2 (Alternativo)', url: embed2 });
+            }
+
+            const posterUrl = posterInput || `https://placehold.co/500x750/1A1D26/E50914?text=${encodeURIComponent(title)}`;
+
+            const newItem = {
+                id: 'custom-' + Date.now(),
+                title,
+                type,
+                category,
+                genre,
+                year,
+                rating: '9.0',
+                duration: type === 'series' ? '1 Temporada' : 'HD Stream',
+                cast: 'Añadido por el usuario',
+                poster: posterUrl,
+                backdrop: posterUrl,
+                synopsis,
+                isCustom: true
+            };
+
+            if (type === 'series') {
+                newItem.seasons = [
+                    {
+                        seasonNumber: 1,
+                        episodes: [
+                            {
+                                number: 1,
+                                title: 'Episodio 1 - Estreno',
+                                duration: '45m',
+                                servers: servers
+                            }
+                        ]
+                    }
+                ];
+            } else {
+                newItem.servers = servers;
+            }
+
+            // Añadir al principio del catálogo y guardar en localStorage
+            catalog.unshift(newItem);
+            localStorage.setItem('cinestream_catalog', JSON.stringify(catalog));
+
+            closeAddModal();
+            setFilter('all');
+            showToast(`"${title}" añadido correctamente al catálogo`, 'success');
+        }
+
+        function deleteCustomMedia(mediaId) {
+            catalog = catalog.filter(item => item.id !== mediaId);
+            watchlist = watchlist.filter(id => id !== mediaId);
+            
+            saveCatalogToStorage();
+            localStorage.setItem('cinestream_watchlist', JSON.stringify(watchlist));
+            
+            closePlayerModal();
+            updateWatchlistBadge();
+            renderHero();
+            renderCatalog();
+            showToast('Contenido eliminado del catálogo', 'info');
+        }
+
+        function resetCatalogData() {
+            catalog = [...DEFAULT_CATALOG];
+            saveCatalogToStorage();
+            renderHero();
+            renderCatalog();
+            showToast('Catálogo restaurado a los valores originales', 'info');
+        }
+
+        // =====================================================================
+        // UTILIDADES UI (TOASTS Y TECLADO)
+        // =====================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const borderColor = type === 'success' ? 'border-emerald-500/50' : 'border-brand-border';
+            const iconName = type === 'success' ? 'check-circle-2' : 'info';
+            const iconColor = type === 'success' ? 'text-emerald-400' : 'text-brand-red';
+
+            toast.className = `flex items-center gap-3 px-4 py-3 bg-brand-card/95 backdrop-blur-md border ${borderColor} text-white text-sm font-medium rounded-xl shadow-2xl transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            // Animar entrada
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            // Auto-eliminar tras 3 segundos
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Cerrar modales con la tecla Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePlayerModal();
+                closeAddModal();
+            }
+        });
+
+        // Iniciar aplicación al cargar el DOM
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
