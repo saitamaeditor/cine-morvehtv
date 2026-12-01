@@ -98,44 +98,44 @@
 
     <!-- Barra de Navegación Fija -->
     <header id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-300 bg-gradient-to-b from-black/90 via-black/60 to-transparent">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 md:h-20 gap-3">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6">
+            <div class="flex items-center justify-between h-16 md:h-20 gap-2">
                 
                 <!-- Logo y Enlaces de Navegación -->
-                <div class="flex items-center gap-6 md:gap-8">
-                    <a href="#" onclick="setFilter('all'); return false;" class="flex items-center gap-2.5 group shrink-0">
-                        <div class="w-9 h-9 rounded-xl bg-brand-red flex items-center justify-center shadow-lg shadow-brand-red/30 group-hover:scale-105 transition-transform">
-                            <i data-lucide="play" class="w-5 h-5 text-white fill-white ml-0.5"></i>
+                <div class="flex items-center gap-3 xl:gap-5 min-w-0">
+                    <a href="#" onclick="setFilter('all'); return false;" class="flex items-center gap-2 group shrink-0">
+                        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-brand-red flex items-center justify-center shadow-lg shadow-brand-red/30 group-hover:scale-105 transition-transform">
+                            <i data-lucide="play" class="w-4 h-4 sm:w-5 sm:h-5 text-white fill-white ml-0.5"></i>
                         </div>
-                        <span class="text-xl md:text-2xl font-extrabold tracking-tight text-white">
+                        <span class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
                             MORVEH<span class="text-brand-red">TV</span>
                         </span>
                     </a>
 
                     <!-- Navegación Desktop -->
-                    <nav class="hidden md:flex items-center gap-1">
-                        <button data-nav="all" onclick="setFilter('all')" class="nav-btn active px-3.5 py-2 rounded-xl text-sm font-medium text-white bg-white/10 transition-colors">
+                    <nav class="hidden lg:flex items-center gap-0.5 overflow-x-auto no-scrollbar">
+                        <button data-nav="all" onclick="setFilter('all')" class="nav-btn active px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-white bg-white/10 transition-colors whitespace-nowrap">
                             Inicio
                         </button>
-                        <button data-nav="movie" onclick="setFilter('movie')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <button data-nav="movie" onclick="setFilter('movie')" class="nav-btn px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap">
                             Películas
                         </button>
-                        <button data-nav="series" onclick="setFilter('series')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <button data-nav="series" onclick="setFilter('series')" class="nav-btn px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap">
                             Series
                         </button>
-                        <button data-nav="Documentales" onclick="setFilter('Documentales')" class="nav-btn px-3 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <button data-nav="Documentales" onclick="setFilter('Documentales')" class="nav-btn px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap">
                             Documentales
                         </button>
-                        <button data-nav="Docuseries" onclick="setFilter('Docuseries')" class="nav-btn px-3 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <button data-nav="Docuseries" onclick="setFilter('Docuseries')" class="nav-btn px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap">
                             Docuseries
                         </button>
-                        <button data-nav="Anime" onclick="setFilter('Anime')" class="nav-btn px-3 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors">
+                        <button data-nav="Anime" onclick="setFilter('Anime')" class="nav-btn px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap">
                             Anime
                         </button>
-                        <button data-nav="Anime Películas" onclick="setFilter('Anime Películas')" class="nav-btn px-3 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap">
+                        <button data-nav="Anime Películas" onclick="setFilter('Anime Películas')" class="nav-btn px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors whitespace-nowrap">
                             Anime Películas
                         </button>
-                        <button data-nav="watchlist" onclick="setFilter('watchlist')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1.5">
+                        <button data-nav="watchlist" onclick="setFilter('watchlist')" class="nav-btn px-2.5 py-1.5 rounded-xl text-xs xl:text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-colors flex items-center gap-1 whitespace-nowrap">
                             <span>Mi Lista</span>
                             <span id="watchlist-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-brand-red text-white rounded-full">0</span>
                         </button>
@@ -143,18 +143,18 @@
                 </div>
 
                 <!-- Buscador, Cuenta de Usuario y Controles de Administración -->
-                <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <!-- Buscador en tiempo real -->
                     <div class="relative flex items-center">
-                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none"></i>
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-2.5 pointer-events-none"></i>
                         <input 
                             type="text" 
                             id="search-input" 
-                            placeholder="Buscar título, género..." 
-                            class="w-28 sm:w-44 lg:w-60 pl-9 pr-8 py-2 bg-brand-surface/90 border border-brand-border rounded-xl text-sm text-white placeholder-gray-400 focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red transition-all"
+                            placeholder="Buscar..." 
+                            class="w-24 sm:w-36 xl:w-48 pl-8 pr-7 py-1.5 bg-brand-surface/90 border border-brand-border rounded-xl text-xs sm:text-sm text-white placeholder-gray-400 focus:outline-none focus:border-brand-red focus:ring-1 focus:ring-brand-red transition-all"
                         >
-                        <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 text-gray-400 hover:text-white">
-                            <i data-lucide="x" class="w-4 h-4"></i>
+                        <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2 text-gray-400 hover:text-white">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
 
@@ -163,22 +163,22 @@
                         <button 
                             onclick="openAuthModal('login')" 
                             id="header-login-btn"
-                            class="flex items-center gap-1.5 px-3 py-2 bg-brand-red hover:bg-brand-redHover text-white text-xs sm:text-sm font-semibold rounded-xl shadow-lg shadow-brand-red/20 transition-all whitespace-nowrap"
+                            class="flex items-center gap-1.5 px-2.5 py-1.5 bg-brand-red hover:bg-brand-redHover text-white text-xs font-semibold rounded-xl shadow-lg shadow-brand-red/20 transition-all whitespace-nowrap"
                         >
-                            <i data-lucide="user" class="w-4 h-4"></i>
+                            <i data-lucide="user" class="w-3.5 h-3.5"></i>
                             <span>Entrar</span>
                         </button>
 
-                        <div id="header-user-profile" class="hidden items-center gap-2 bg-brand-card border border-brand-border pl-2.5 pr-1.5 py-1 rounded-xl">
+                        <div id="header-user-profile" class="hidden items-center gap-1.5 bg-brand-card border border-brand-border pl-2 pr-1 py-1 rounded-xl">
                             <div id="header-user-avatar" class="w-6 h-6 rounded-lg bg-brand-red text-white text-xs font-bold flex items-center justify-center uppercase">
                                 U
                             </div>
-                            <span id="header-user-name" class="hidden sm:inline text-xs font-semibold text-gray-200 max-w-[90px] truncate">
+                            <span id="header-user-name" class="hidden xl:inline text-xs font-semibold text-gray-200 max-w-[75px] truncate">
                                 Usuario
                             </span>
                             <button 
                                 onclick="logoutUser()" 
-                                class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                                class="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
                                 title="Cerrar sesión"
                             >
                                 <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -190,56 +190,55 @@
                     <button 
                         onclick="toggleAdminMode()" 
                         id="admin-lock-btn"
-                        class="p-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-400 hover:text-white rounded-xl transition-all"
+                        class="p-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-400 hover:text-white rounded-xl transition-all shrink-0"
                         title="Modo Administrador (PIN)"
                     >
                         <i id="admin-lock-icon" data-lucide="lock" class="w-4 h-4"></i>
                     </button>
 
                     <!-- Controles visibles solo en Modo Admin -->
-                    <div id="admin-toolbar" class="hidden items-center gap-2">
+                    <div id="admin-toolbar" class="hidden items-center gap-1.5 shrink-0">
+                        <button 
+                            onclick="openAddModal()" 
+                            class="flex items-center gap-1.5 px-3 py-1.5 bg-brand-red hover:bg-brand-redHover text-white text-xs font-bold rounded-xl shadow-lg shadow-brand-red/25 transition-all active:scale-95 whitespace-nowrap"
+                            title="Añadir película o serie desde TMDb y pegar enlaces"
+                        >
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Añadir</span>
+                        </button>
+
+                        <button 
+                            onclick="publishCatalogJSON()" 
+                            class="flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl shadow-lg shadow-emerald-600/20 transition-all whitespace-nowrap"
+                            title="Descargar catalog.json para subir a GitHub"
+                        >
+                            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">JSON</span>
+                        </button>
+
                         <button 
                             onclick="openUsersAdminModal()" 
-                            class="flex items-center gap-1.5 px-2.5 py-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-200 text-xs font-medium rounded-xl transition-all whitespace-nowrap"
+                            class="flex items-center gap-1 p-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-200 text-xs font-medium rounded-xl transition-all"
                             title="Gestionar usuarios registrados y códigos de invitación"
                         >
                             <i data-lucide="users" class="w-3.5 h-3.5 text-sky-400"></i>
-                            <span class="hidden lg:inline">Usuarios</span>
                         </button>
 
                         <button 
                             onclick="openApiModal()" 
                             id="api-status-btn"
-                            class="flex items-center gap-1.5 px-2.5 py-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-200 text-xs font-medium rounded-xl transition-all whitespace-nowrap"
-                            title="Configurar API Key de TMDb"
+                            class="flex items-center gap-1 p-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-200 text-xs font-medium rounded-xl transition-all"
+                            title="Ajustes TMDb, PIN y URL JSON"
                         >
                             <span id="api-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <span class="hidden lg:inline">TMDb</span>
-                        </button>
-
-                        <button 
-                            onclick="publishCatalogJSON()" 
-                            class="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-lg shadow-emerald-600/20 transition-all whitespace-nowrap"
-                            title="Descargar catalog.json para subir a GitHub y publicar para todos"
-                        >
-                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                            <span class="hidden md:inline">Publicar JSON</span>
-                        </button>
-
-                        <button 
-                            onclick="openAddModal()" 
-                            class="flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-brand-red hover:bg-brand-redHover text-white text-xs sm:text-sm font-semibold rounded-xl shadow-lg shadow-brand-red/25 transition-all active:scale-95 whitespace-nowrap"
-                            title="Añadir película o serie desde TMDb"
-                        >
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                            <span>Añadir</span>
+                            <i data-lucide="settings" class="w-3.5 h-3.5 text-gray-300"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Navegación Móvil (Sub-barra responsiva) -->
-            <div class="flex md:hidden items-center justify-start py-2 border-t border-white/10 overflow-x-auto no-scrollbar gap-1">
+            <!-- Navegación Móvil / Tablet (Sub-barra responsiva) -->
+            <div class="flex lg:hidden items-center justify-start py-2 border-t border-white/10 overflow-x-auto no-scrollbar gap-1">
                 <button data-nav="all" onclick="setFilter('all')" class="nav-btn active px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-white/10 whitespace-nowrap">
                     Inicio
                 </button>
