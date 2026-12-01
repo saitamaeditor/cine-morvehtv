@@ -13,7 +13,7 @@
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- HLS.js para reproducir enlaces directos .m3u8 dentro de la web -->
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
     
     <script>
         tailwind.config = {
@@ -545,6 +545,8 @@
                 src=""
                 title="Reproductor de Video"
                 class="w-full h-full border-0"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+                referrerpolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                 allowfullscreen
             ></iframe>
@@ -1042,7 +1044,186 @@
         let allowLegitPopupOnce = false;
         let iframeSandboxStrict = localStorage.getItem('morvehtv_adblock') !== '0';
         const nativeWindowOpen = window.open.bind(window);
-// ... existing code ... -->
+
+        // =====================================================================
+        // INICIALIZACIÓN Y GESTIÓN DE DATOS (JSON + LOCALSTORAGE)
+        // =====================================================================
+        async function initApp() {
+            setupAntiPopupShield();
+            loadUsersState();
+            updateHeaderAuthUI();
+            updateAdBlockUI();
+
+            await loadCatalogFromJsonSource();
+
+            const savedWatchlist = localStorage.getItem(getUserStorageKey('watchlist'));
+            watchlist = savedWatchlist ? JSON.parse(savedWatchlist) : [];
+            const savedCw = localStorage.getItem(getUserStorageKey('continue_watching'));
+            continueWatching = savedCw ? JSON.parse(savedCw) : [];
+
+            updateWatchlistBadge();
+            updateApiStatusIndicator();
+            renderHero();
+            renderCatalog();
+            setupEventListeners();
+            window.lucide && lucide.createIcons();
+        }
+
+        function getUserStorageKey(suffix) {
+            const uid = currentUser ? currentUser.id : 'guest';
+            return `morvehtv_${uid}_${suffix}`;
+        }
+
+        async function loadCatalogFromJsonSource(forceNetwork = false) {
+            const localSaved = localStorage.getItem('morvehtv_catalog_v2');
+            if (localSaved && !forceNetwork) {
+                try {
+                    const parsed = JSON.parse(localSaved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        catalog = parsed.map(normalizeCatalogItemFromJson);
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            try {
+                const res = await fetch(`${remoteJsonUrl}?t=${Date.now()}`, { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    const list = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : (Array.isArray(data.catalog) ? data.catalog : []));
+                    if (list.length > 0) {
+                        catalog = list.map(normalizeCatalogItemFromJson);
+                        saveCatalogToLocal();
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Usando catálogo base local:', err);
+            }
+
+            catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+            saveCatalogToLocal();
+        }
+
+        function normalizeCatalogItemFromJson(item, idx = 0) {
+            const rawServers = Array.isArray(item.servers) ? item.servers : (Array.isArray(item.links) ? item.links : []);
+            let servers = rawServers.map((s, i) => {
+                if (typeof s === 'string') {
+                    const clean = extractIframeSrc(s);
+                    return { name: detectServerLabel(clean, i), url: clean };
+                }
+                const clean = extractIframeSrc(s.url || s.iframe || s.src || '');
+                return { name: s.name || s.label || detectServerLabel(clean, i), url: clean };
+            }).filter(s => s.url);
+
+            if (servers.length === 0 && (item.url || item.iframe || item.src)) {
+                const clean = extractIframeSrc(item.url || item.iframe || item.src);
+                if (clean) servers.push({ name: detectServerLabel(clean, 0), url: clean });
+            }
+
+            return {
+                id: item.id || `${item.type || 'movie'}-${item.tmdbId || Date.now()}-${idx}`,
+                tmdbId: item.tmdbId || null,
+                title: item.title || item.name || 'Sin título',
+                type: (item.type === 'series' || item.type === 'tv' || Array.isArray(item.seasons)) ? 'series' : 'movie',
+                category: item.category || 'Tendencias',
+                genre: item.genre || 'General',
+                year: item.year || 2024,
+                rating: item.rating || '8.0',
+                duration: item.duration || (item.type === 'series' ? 'Serie' : '2h 00m'),
+                cast: item.cast || 'Reparto no especificado',
+                poster: item.poster || 'https://placehold.co/500x750/1A1D26/FFFFFF?text=MorvehTV',
+                backdrop: item.backdrop || item.poster || 'https://placehold.co/1920x1080/14161D/FFFFFF?text=MorvehTV',
+                synopsis: item.synopsis || item.overview || 'Sin descripción disponible.',
+                featured: Boolean(item.featured),
+                servers: servers,
+                seasons: Array.isArray(item.seasons) ? item.seasons : []
+            };
+        }
+
+        function saveCatalogToLocal() {
+            try {
+                localStorage.setItem('morvehtv_catalog_v2', JSON.stringify(catalog));
+            } catch (e) {}
+        }
+
+        function resetCatalogData() {
+            localStorage.removeItem('morvehtv_catalog_v2');
+            loadCatalogFromJsonSource(true).then(() => {
+                renderHero();
+                renderCatalog();
+                showToast('Catálogo restaurado desde el origen', 'info');
+            });
+        }
+
+        function publishCatalogJSON() {
+            const payload = JSON.stringify(catalog, null, 2);
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'catalog.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Descargado catalog.json listo para subir a GitHub', 'success');
+        }
+
+        function importCatalogJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const list = Array.isArray(parsed) ? parsed : (parsed.items || parsed.catalog || []);
+                    if (!Array.isArray(list) || list.length === 0) {
+                        showToast('El archivo JSON no contiene elementos válidos', 'error');
+                        return;
+                    }
+                    catalog = list.map(normalizeCatalogItemFromJson);
+                    saveCatalogToLocal();
+                    renderHero();
+                    renderCatalog();
+                    showToast(`Importados ${catalog.length} títulos correctamente`, 'success');
+                } catch (err) {
+                    showToast('Error al leer el archivo JSON', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // =====================================================================
+        // ESCUDO ANTI-POPUPS Y ANUNCIOS
+        // =====================================================================
+        function setupAntiPopupShield() {
+            window.open = function(url, target, features) {
+                if (allowLegitPopupOnce) {
+                    allowLegitPopupOnce = false;
+                    return nativeWindowOpen(url, target, features);
+                }
+                if (adBlockEnabled) {
+                    blockedPopupsCount++;
+                    updateAdBlockBadge();
+                    return null;
+                }
+                return nativeWindowOpen(url, target, features);
+            };
+        }
+
+        function updateAdBlockBadge() {
+            const badge = document.getElementById('blocked-popups-badge');
+            if (!badge) return;
+            if (blockedPopupsCount > 0 && adBlockEnabled) {
+                badge.textContent = blockedPopupsCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
         function toggleAdBlockShield() {
             adBlockEnabled = !adBlockEnabled;
             iframeSandboxStrict = adBlockEnabled;
@@ -1073,17 +1254,1511 @@
             }
             updateAdBlockBadge();
         }
-// ... existing code ... -->
+
         function toggleIframeSandboxMode() {
             iframeSandboxStrict = !iframeSandboxStrict;
-            const btn = document.getElementById('iframe-sandbox-btn');
-            if (btn) {
-                btn.textContent = iframeSandboxStrict ? 'Sandbox: ON' : 'Sandbox: OFF';
-                btn.classList.toggle('bg-emerald-600', iframeSandboxStrict);
-                btn.classList.toggle('text-white', iframeSandboxStrict);
-                btn.classList.toggle('bg-white/10', !iframeSandboxStrict);
-                btn.classList.toggle('text-gray-200', !iframeSandboxStrict);
-            }
+            updateAdBlockUI();
             updatePlayerIframeAndServers();
         }
-// ... existing code ... -->
+
+        // =====================================================================
+        // NORMALIZADOR DE ENLACES DE VÍDEO (LULUSTREAM, LPLAYGO, YOUTUBE, HLS)
+        // =====================================================================
+        function extractIframeSrc(rawInput) {
+            if (!rawInput) return '';
+            let val = String(rawInput).trim();
+            const srcMatch = val.match(/src\s*=\s*["']([^"']+)["']/i);
+            if (srcMatch && srcMatch[1]) {
+                val = srcMatch[1].trim();
+            }
+            if (val.startsWith('//')) val = 'https:' + val;
+
+            // Normalizar rutas de Lulustream / Luluvdo / Luluvid
+            val = val.replace(/(lulustream\.com|luluvdo\.com|luluvid\.com)\/(d|f|w|v)\//i, '$1/e/');
+            // Normalizar rutas de LplayGo
+            val = val.replace(/(lplaygo\.com)\/(d|f|w|v)\//i, '$1/e/');
+            // Normalizar enlaces normales de YouTube a embed
+            const ytWatch = val.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+            if (ytWatch && ytWatch[1]) {
+                val = `https://www.youtube.com/embed/${ytWatch[1]}`;
+            }
+            return val;
+        }
+
+        function detectServerLabel(url, index) {
+            const lower = (url || '').toLowerCase();
+            if (lower.includes('lulu')) return `Lulustream HD ${index + 1}`;
+            if (lower.includes('lplaygo')) return `LplayGo HD ${index + 1}`;
+            if (lower.includes('youtube') || lower.includes('youtu.be')) return `Tráiler / YouTube`;
+            if (lower.includes('streamwish') || lower.includes('wishembed')) return `StreamWish ${index + 1}`;
+            if (lower.includes('filemoon')) return `Filemoon ${index + 1}`;
+            if (lower.includes('.m3u8') || lower.includes('.mp4')) return `Directo HD ${index + 1}`;
+            return `Servidor ${index + 1}`;
+        }
+
+        // =====================================================================
+        // HERO Y RENDERIZADO DE CATÁLOGO
+        // =====================================================================
+        function renderHero() {
+            const heroSection = document.getElementById('hero-section');
+            if (!heroSection) return;
+
+            if (currentFilter !== 'all' || searchQuery.trim() !== '' || catalog.length === 0) {
+                heroSection.classList.add('hidden');
+                return;
+            }
+            heroSection.classList.remove('hidden');
+
+            const featuredItem = catalog.find(i => i.featured) || catalog[0];
+            if (!featuredItem) return;
+
+            document.getElementById('hero-backdrop').src = featuredItem.backdrop || featuredItem.poster;
+            document.getElementById('hero-type').textContent = featuredItem.type === 'series' ? 'Serie' : 'Película';
+            document.getElementById('hero-rating').innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> ${featuredItem.rating || '8.5'}`;
+            document.getElementById('hero-year').textContent = featuredItem.year || '2024';
+            document.getElementById('hero-genre').textContent = `• ${featuredItem.genre || 'Cine'}`;
+            document.getElementById('hero-title').textContent = featuredItem.title;
+            document.getElementById('hero-synopsis').textContent = featuredItem.synopsis || '';
+
+            document.getElementById('hero-play-btn').onclick = () => openPlayerModal(featuredItem.id);
+            const wlBtn = document.getElementById('hero-watchlist-btn');
+            const inList = watchlist.includes(featuredItem.id);
+            wlBtn.innerHTML = inList
+                ? `<i data-lucide="check" class="w-5 h-5 text-emerald-400"></i><span>En Mi Lista</span>`
+                : `<i data-lucide="plus" class="w-5 h-5"></i><span>Añadir a Mi Lista</span>`;
+            wlBtn.onclick = () => {
+                toggleWatchlist(featuredItem.id);
+                renderHero();
+            };
+        }
+
+        function renderCatalog() {
+            const container = document.getElementById('catalog-container');
+            if (!container) return;
+
+            const q = searchQuery.trim().toLowerCase();
+            if (q !== '') {
+                container.classList.remove('-mt-4');
+                container.classList.add('pt-28');
+                const matches = catalog.filter(item =>
+                    (item.title || '').toLowerCase().includes(q) ||
+                    (item.genre || '').toLowerCase().includes(q) ||
+                    (item.category || '').toLowerCase().includes(q)
+                );
+                container.innerHTML = renderGridSection(`Resultados para "${escapeHtml(searchQuery)}"`, matches);
+                window.lucide && lucide.createIcons();
+                return;
+            }
+
+            if (currentFilter !== 'all') {
+                container.classList.remove('-mt-4');
+                container.classList.add('pt-28');
+                let filtered = [];
+                let heading = currentFilter;
+                if (currentFilter === 'movie') {
+                    filtered = catalog.filter(i => i.type === 'movie');
+                    heading = 'Todas las Películas';
+                } else if (currentFilter === 'series') {
+                    filtered = catalog.filter(i => i.type === 'series');
+                    heading = 'Todas las Series';
+                } else if (currentFilter === 'watchlist') {
+                    filtered = catalog.filter(i => watchlist.includes(i.id));
+                    heading = 'Mi Lista Personal';
+                } else {
+                    filtered = catalog.filter(i => (i.category || '').toLowerCase() === currentFilter.toLowerCase());
+                }
+                container.innerHTML = renderGridSection(heading, filtered);
+                window.lucide && lucide.createIcons();
+                return;
+            }
+
+            container.classList.add('-mt-4');
+            container.classList.remove('pt-28');
+
+            let html = '';
+
+            // Fila Seguir Viendo
+            if (continueWatching.length > 0) {
+                const cwItems = continueWatching
+                    .map(entry => {
+                        const media = catalog.find(m => m.id === entry.mediaId);
+                        return media ? { media, entry } : null;
+                    })
+                    .filter(Boolean);
+                if (cwItems.length > 0) {
+                    html += `
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                                    <span class="w-1 h-5 bg-brand-red rounded-full"></span>
+                                    Seguir Viendo
+                                </h2>
+                                <button onclick="clearContinueWatching()" class="text-xs text-gray-400 hover:text-white">Limpiar</button>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                                ${cwItems.map(({ media, entry }) => renderMediaCard(media, entry)).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            const categoriesOrder = [
+                'Tendencias',
+                'Películas de Acción',
+                'Ciencia Ficción',
+                'Series Populares',
+                'Documentales',
+                'Docuseries',
+                'Anime',
+                'Anime Películas'
+            ];
+
+            const presentCategories = new Set(catalog.map(i => i.category || 'Tendencias'));
+            categoriesOrder.forEach(cat => {
+                if (presentCategories.has(cat)) {
+                    const items = catalog.filter(i => (i.category || 'Tendencias') === cat);
+                    html += renderGridSection(cat, items, true, cat);
+                    presentCategories.delete(cat);
+                }
+            });
+
+            presentCategories.forEach(cat => {
+                const items = catalog.filter(i => i.category === cat);
+                html += renderGridSection(cat, items, true, cat);
+            });
+
+            if (!html) {
+                html = `<div class="text-center py-20 text-gray-400">No hay contenido disponible todavía.</div>`;
+            }
+
+            container.innerHTML = html;
+            window.lucide && lucide.createIcons();
+        }
+
+        function renderGridSection(title, items, showViewAll = false, filterKey = '') {
+            if (!items || items.length === 0) {
+                return `
+                    <div class="space-y-4">
+                        <h2 class="text-xl font-bold text-white">${escapeHtml(title)}</h2>
+                        <div class="p-10 rounded-2xl bg-brand-surface border border-brand-border text-center text-sm text-gray-400">
+                            No se encontraron títulos en esta sección.
+                        </div>
+                    </div>
+                `;
+            }
+            return `
+                <div class="space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                            <span class="w-1 h-5 bg-brand-red rounded-full"></span>
+                            ${escapeHtml(title)}
+                        </h2>
+                        ${showViewAll && filterKey ? `
+                            <button onclick="setFilter('${escapeHtml(filterKey)}')" class="text-xs font-semibold text-gray-400 hover:text-white flex items-center gap-1 transition-colors">
+                                <span>Ver todo</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                        ${items.map(item => renderMediaCard(item)).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMediaCard(item, cwEntry = null) {
+            const inList = watchlist.includes(item.id);
+            const badgeText = cwEntry && item.type === 'series'
+                ? `T${(cwEntry.seasonIndex || 0) + 1}:E${(cwEntry.episodeIndex || 0) + 1}`
+                : (item.type === 'series' ? 'SERIE' : 'PELÍCULA');
+
+            return `
+                <div onclick="openPlayerModal('${item.id}')" class="media-card group relative rounded-2xl bg-brand-card border border-brand-border/80 overflow-hidden cursor-pointer shadow-lg">
+                    <div class="relative aspect-[2/3] w-full overflow-hidden bg-brand-surface">
+                        <img 
+                            src="${item.poster}" 
+                            alt="${escapeHtml(item.title)}" 
+                            loading="lazy"
+                            class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                            onerror="this.src='https://placehold.co/500x750/1A1D26/FFFFFF?text=${encodeURIComponent(item.title)}'"
+                        >
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-transparent opacity-80 group-hover:opacity-95 transition-opacity"></div>
+
+                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-black/75 backdrop-blur-md text-white rounded-md border border-white/10">
+                            ${badgeText}
+                        </span>
+
+                        <button 
+                            type="button"
+                            onclick="event.stopPropagation(); toggleWatchlist('${item.id}');"
+                            class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/70 hover:bg-brand-red text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors"
+                            title="${inList ? 'Quitar de Mi Lista' : 'Añadir a Mi Lista'}"
+                        >
+                            <i data-lucide="${inList ? 'check' : 'plus'}" class="w-3.5 h-3.5"></i>
+                        </button>
+
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="w-12 h-12 rounded-full bg-brand-red/95 text-white flex items-center justify-center shadow-xl shadow-brand-red/40">
+                                <i data-lucide="play" class="w-5 h-5 fill-white ml-0.5"></i>
+                            </div>
+                        </div>
+
+                        <div class="absolute bottom-2.5 left-2.5 right-2.5">
+                            <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-1">${escapeHtml(item.title)}</h3>
+                            <div class="flex items-center justify-between text-[11px] text-gray-300 mt-0.5">
+                                <span>${item.year || ''}</span>
+                                <span class="flex items-center gap-0.5 text-amber-400 font-semibold">
+                                    <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i> ${item.rating || '8.0'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isMatch = btn.getAttribute('data-nav') === filter;
+                btn.classList.toggle('active', isMatch);
+                btn.classList.toggle('bg-white/10', isMatch);
+                btn.classList.toggle('text-white', isMatch);
+                btn.classList.toggle('text-gray-300', !isMatch);
+            });
+            renderHero();
+            renderCatalog();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            if (input) input.value = '';
+            searchQuery = '';
+            document.getElementById('clear-search')?.classList.add('hidden');
+            renderHero();
+            renderCatalog();
+        }
+
+        function toggleWatchlist(mediaId) {
+            const idx = watchlist.indexOf(mediaId);
+            if (idx > -1) {
+                watchlist.splice(idx, 1);
+                showToast('Eliminado de Mi Lista', 'info');
+            } else {
+                watchlist.push(mediaId);
+                showToast('Añadido a Mi Lista', 'success');
+            }
+            localStorage.setItem(getUserStorageKey('watchlist'), JSON.stringify(watchlist));
+            updateWatchlistBadge();
+            renderCatalog();
+        }
+
+        function updateWatchlistBadge() {
+            const badge = document.getElementById('watchlist-badge');
+            if (!badge) return;
+            if (watchlist.length > 0) {
+                badge.textContent = watchlist.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function recordContinueWatching(mediaId, seasonIndex = 0, episodeIndex = 0) {
+            continueWatching = continueWatching.filter(i => i.mediaId !== mediaId);
+            continueWatching.unshift({ mediaId, seasonIndex, episodeIndex, updatedAt: Date.now() });
+            if (continueWatching.length > 12) continueWatching.pop();
+            localStorage.setItem(getUserStorageKey('continue_watching'), JSON.stringify(continueWatching));
+        }
+
+        function clearContinueWatching() {
+            continueWatching = [];
+            localStorage.removeItem(getUserStorageKey('continue_watching'));
+            renderCatalog();
+        }
+
+        // =====================================================================
+        // MODAL 1: FICHA DE DETALLES Y MODAL FULLSCREEN DE REPRODUCCIÓN
+        // =====================================================================
+        function openPlayerModal(mediaId) {
+            const item = catalog.find(m => m.id === mediaId);
+            if (!item) return;
+
+            currentMedia = item;
+            const savedEntry = continueWatching.find(e => e.mediaId === item.id);
+            currentSeasonIndex = savedEntry ? (savedEntry.seasonIndex || 0) : 0;
+            currentEpisodeIndex = savedEntry ? (savedEntry.episodeIndex || 0) : 0;
+            currentServerIndex = 0;
+
+            document.getElementById('detail-backdrop').src = item.backdrop || item.poster;
+            document.getElementById('detail-poster').src = item.poster;
+            document.getElementById('modal-badge').textContent = item.type === 'series' ? 'SERIE' : 'PELÍCULA';
+            document.getElementById('modal-rating').innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> ${item.rating || '8.5'}`;
+            document.getElementById('modal-year').textContent = item.year || '2024';
+            document.getElementById('modal-duration').textContent = item.duration || (item.type === 'series' ? `${(item.seasons || []).length} Temp.` : '2h 00m');
+            document.getElementById('modal-title').textContent = item.title;
+            document.getElementById('modal-genre').textContent = item.genre || 'General';
+            document.getElementById('modal-category').textContent = item.category || 'Tendencias';
+            document.getElementById('modal-synopsis').textContent = item.synopsis || '';
+            document.getElementById('modal-cast').textContent = item.cast || 'No disponible';
+
+            const wlBtn = document.getElementById('modal-watchlist-btn');
+            const updateDetailWlBtn = () => {
+                const inList = watchlist.includes(item.id);
+                wlBtn.innerHTML = inList
+                    ? `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i><span>En Mi Lista</span>`
+                    : `<i data-lucide="plus" class="w-4 h-4"></i><span>Mi Lista</span>`;
+                window.lucide && lucide.createIcons();
+            };
+            updateDetailWlBtn();
+            wlBtn.onclick = () => {
+                toggleWatchlist(item.id);
+                updateDetailWlBtn();
+            };
+
+            const editBtn = document.getElementById('modal-edit-btn');
+            const delBtn = document.getElementById('modal-delete-btn');
+            if (isAdminMode) {
+                editBtn.classList.remove('hidden');
+                editBtn.classList.add('flex');
+                editBtn.onclick = () => {
+                    closePlayerModal();
+                    openEditModal(item.id);
+                };
+                delBtn.classList.remove('hidden');
+                delBtn.onclick = () => deleteMediaItem(item.id);
+            } else {
+                editBtn.classList.add('hidden');
+                editBtn.classList.remove('flex');
+                delBtn.classList.add('hidden');
+            }
+
+            const seriesControls = document.getElementById('series-controls');
+            if (item.type === 'series' && Array.isArray(item.seasons) && item.seasons.length > 0) {
+                seriesControls.classList.remove('hidden');
+                const seasonSelect = document.getElementById('season-select');
+                seasonSelect.innerHTML = item.seasons.map((s, idx) =>
+                    `<option value="${idx}">Temporada ${s.seasonNumber || idx + 1}</option>`
+                ).join('');
+                if (currentSeasonIndex >= item.seasons.length) currentSeasonIndex = 0;
+                seasonSelect.value = String(currentSeasonIndex);
+                renderDetailEpisodesList();
+            } else {
+                seriesControls.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('player-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            window.lucide && lucide.createIcons();
+        }
+
+        function closePlayerModal() {
+            const modal = document.getElementById('player-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleSeasonChange() {
+            const sel = document.getElementById('season-select');
+            currentSeasonIndex = parseInt(sel.value, 10) || 0;
+            currentEpisodeIndex = 0;
+            renderDetailEpisodesList();
+        }
+
+        function renderDetailEpisodesList() {
+            if (!currentMedia || !currentMedia.seasons) return;
+            const season = currentMedia.seasons[currentSeasonIndex];
+            const listEl = document.getElementById('episodes-list');
+            if (!season || !listEl) return;
+
+            const eps = season.episodes || [];
+            if (eps.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-gray-400 col-span-2">No hay capítulos cargados en esta temporada.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = eps.map((ep, idx) => {
+                const hasLink = (ep.servers && ep.servers.length > 0) || Boolean(ep.iframe);
+                return `
+                    <button
+                        type="button"
+                        onclick="selectEpisodeAndPlay(${idx})"
+                        class="flex items-center justify-between gap-2.5 p-3 rounded-xl bg-brand-card hover:bg-white/10 border border-brand-border text-left transition-all group"
+                    >
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-lg bg-brand-red/20 group-hover:bg-brand-red text-brand-red group-hover:text-white text-xs font-bold flex items-center justify-center shrink-0 transition-colors">
+                                ${ep.number || idx + 1}
+                            </span>
+                            <span class="text-xs font-semibold text-gray-200 group-hover:text-white truncate">
+                                ${escapeHtml(ep.title || `Episodio ${idx + 1}`)}
+                            </span>
+                        </div>
+                        <span class="text-[10px] px-2 py-0.5 rounded ${hasLink ? 'bg-emerald-500/20 text-emerald-300' : 'bg-gray-700/50 text-gray-400'} shrink-0">
+                            ${hasLink ? 'Ver' : 'Sin enlace'}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectEpisodeAndPlay(epIdx) {
+            currentEpisodeIndex = epIdx;
+            currentServerIndex = 0;
+            launchFullscreenPlayer();
+        }
+
+        function launchFullscreenPlayer() {
+            if (!currentMedia) return;
+
+            if (!currentUser && !isAdminMode) {
+                pendingPostAuthAction = () => launchFullscreenPlayer();
+                openAuthModal('login');
+                return;
+            }
+
+            recordContinueWatching(currentMedia.id, currentSeasonIndex, currentEpisodeIndex);
+
+            const overlay = document.getElementById('fullscreen-player-overlay');
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            updatePlayerIframeAndServers();
+            window.lucide && lucide.createIcons();
+
+            if (overlay.requestFullscreen) {
+                overlay.requestFullscreen().catch(() => {});
+            }
+        }
+
+        function closeFullscreenPlayer() {
+            const overlay = document.getElementById('fullscreen-player-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+
+            const iframe = document.getElementById('video-iframe');
+            const video = document.getElementById('native-video-player');
+            if (iframe) iframe.src = '';
+            if (video) {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+            }
+            if (hlsInstance) {
+                hlsInstance.destroy();
+                hlsInstance = null;
+            }
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+            renderCatalog();
+        }
+
+        function toggleNativeBrowserFullscreen() {
+            const overlay = document.getElementById('fullscreen-player-overlay');
+            if (!document.fullscreenElement) {
+                overlay?.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        }
+
+        function getActiveServersList() {
+            if (!currentMedia) return [];
+            if (currentMedia.type === 'series' && Array.isArray(currentMedia.seasons) && currentMedia.seasons.length > 0) {
+                const season = currentMedia.seasons[currentSeasonIndex];
+                const ep = season && season.episodes ? season.episodes[currentEpisodeIndex] : null;
+                if (ep) {
+                    if (Array.isArray(ep.servers) && ep.servers.length > 0) return ep.servers;
+                    if (ep.iframe) return [{ name: 'Servidor 1', url: extractIframeSrc(ep.iframe) }];
+                }
+                return [];
+            }
+            return currentMedia.servers || [];
+        }
+
+        function updatePlayerIframeAndServers() {
+            if (!currentMedia) return;
+
+            const titleEl = document.getElementById('fs-player-title');
+            if (currentMedia.type === 'series' && currentMedia.seasons?.[currentSeasonIndex]) {
+                const sNum = currentMedia.seasons[currentSeasonIndex].seasonNumber || (currentSeasonIndex + 1);
+                const ep = currentMedia.seasons[currentSeasonIndex].episodes?.[currentEpisodeIndex];
+                const eNum = ep?.number || (currentEpisodeIndex + 1);
+                titleEl.textContent = `${currentMedia.title} • T${sNum}:E${eNum} ${ep?.title ? '- ' + ep.title : ''}`;
+            } else {
+                titleEl.textContent = currentMedia.title;
+            }
+
+            const servers = getActiveServersList();
+            const serversContainer = document.getElementById('server-buttons-container');
+
+            if (servers.length === 0) {
+                serversContainer.innerHTML = `<span class="text-xs text-amber-400 px-2">No hay enlaces configurados</span>`;
+                loadStreamIntoPlayer('');
+                return;
+            }
+
+            if (currentServerIndex >= servers.length) currentServerIndex = 0;
+
+            serversContainer.innerHTML = servers.map((srv, idx) => `
+                <button
+                    type="button"
+                    onclick="switchServer(${idx})"
+                    class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${idx === currentServerIndex ? 'bg-brand-red text-white shadow-lg shadow-brand-red/30' : 'bg-white/10 hover:bg-white/20 text-gray-200'}"
+                >
+                    ${escapeHtml(srv.name || `Servidor ${idx + 1}`)}
+                </button>
+            `).join('');
+
+            loadStreamIntoPlayer(servers[currentServerIndex].url);
+        }
+
+        function switchServer(idx) {
+            currentServerIndex = idx;
+            updatePlayerIframeAndServers();
+        }
+
+        function loadStreamIntoPlayer(rawUrl) {
+            const url = extractIframeSrc(rawUrl);
+            const iframe = document.getElementById('video-iframe');
+            const video = document.getElementById('native-video-player');
+            const banner = document.getElementById('iframe-fallback-banner');
+            const luluControls = document.getElementById('lulu-mirror-controls');
+            const directLink = document.getElementById('banner-direct-link');
+
+            if (hlsInstance) {
+                hlsInstance.destroy();
+                hlsInstance = null;
+            }
+
+            if (!url) {
+                iframe.classList.remove('hidden');
+                video.classList.add('hidden');
+                video.removeAttribute('src');
+                iframe.src = 'about:blank';
+                banner.classList.add('hidden');
+                return;
+            }
+
+            banner.classList.remove('hidden');
+            if (directLink) directLink.href = url;
+            if (luluControls) {
+                const isLulu = /lulu(stream|vdo|vid)/i.test(url);
+                luluControls.classList.toggle('hidden', !isLulu);
+                luluControls.classList.toggle('flex', isLulu);
+            }
+
+            const isDirectVideo = /\.(m3u8|mp4|webm|ogg)(\?.*)?$/i.test(url);
+            if (isDirectVideo) {
+                iframe.classList.add('hidden');
+                iframe.src = '';
+                video.classList.remove('hidden');
+
+                if (url.toLowerCase().includes('.m3u8') && window.Hls && Hls.isSupported()) {
+                    hlsInstance = new Hls();
+                    hlsInstance.loadSource(url);
+                    hlsInstance.attachMedia(video);
+                    hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+                } else {
+                    // Safari y iOS reproducen HLS de forma nativa
+                    video.src = url;
+                    video.play().catch(() => {});
+                }
+            } else {
+                video.classList.add('hidden');
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+                iframe.classList.remove('hidden');
+
+                // Escudo activo: el reproductor va en sandbox SIN allow-popups,
+                // así sus scripts no pueden abrir ventanas ni redirigir la página.
+                if (iframeSandboxStrict) {
+                    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
+                } else {
+                    iframe.removeAttribute('sandbox');
+                }
+                iframe.src = url;
+            }
+        }
+
+        function switchLuluMirror(domain) {
+            const servers = getActiveServersList();
+            if (!servers[currentServerIndex]) return;
+            const currentUrl = servers[currentServerIndex].url;
+            const replaced = currentUrl.replace(/https?:\/\/(www\.)?(lulustream\.com|luluvdo\.com|luluvid\.com)/i, `https://${domain}`);
+            servers[currentServerIndex].url = replaced;
+            loadStreamIntoPlayer(replaced);
+            showToast(`Cambiado espejo a ${domain}`, 'info');
+        }
+
+        function openPopupPlayer() {
+            const servers = getActiveServersList();
+            const url = servers[currentServerIndex]?.url;
+            if (!url) return;
+            allowLegitPopupOnce = true;
+            const w = Math.min(1100, window.screen.width - 80);
+            const h = Math.min(640, window.screen.height - 80);
+            const left = Math.round((window.screen.width - w) / 2);
+            const top = Math.round((window.screen.height - h) / 2);
+            nativeWindowOpen(url, 'MorvehTVPlayer', `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=no`);
+        }
+
+        // =====================================================================
+        // MODO ADMINISTRADOR, PIN Y AÑADIR / EDITAR CONTENIDO CON TMDB
+        // =====================================================================
+        function toggleAdminMode() {
+            if (isAdminMode) {
+                isAdminMode = false;
+                updateAdminModeUI();
+                showToast('Modo Administrador bloqueado', 'info');
+            } else {
+                const modal = document.getElementById('pin-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                const input = document.getElementById('pin-verify-input');
+                input.value = '';
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        function closePinModal() {
+            const modal = document.getElementById('pin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyAdminPin(e) {
+            e.preventDefault();
+            const val = document.getElementById('pin-verify-input').value.trim();
+            if (val === adminPin) {
+                isAdminMode = true;
+                closePinModal();
+                updateAdminModeUI();
+                showToast('Modo Administrador activado', 'success');
+            } else {
+                showToast('PIN incorrecto', 'error');
+            }
+        }
+
+        function updateAdminModeUI() {
+            const toolbar = document.getElementById('admin-toolbar');
+            const footerAdmin = document.getElementById('footer-admin-controls');
+            const lockIcon = document.getElementById('admin-lock-icon');
+            const lockBtn = document.getElementById('admin-lock-btn');
+
+            if (isAdminMode) {
+                toolbar?.classList.remove('hidden');
+                toolbar?.classList.add('flex');
+                footerAdmin?.classList.remove('hidden');
+                footerAdmin?.classList.add('flex');
+                if (lockIcon) lockIcon.setAttribute('data-lucide', 'unlock');
+                lockBtn?.classList.add('border-emerald-500/50', 'text-emerald-400');
+            } else {
+                toolbar?.classList.add('hidden');
+                toolbar?.classList.remove('flex');
+                footerAdmin?.classList.add('hidden');
+                footerAdmin?.classList.remove('flex');
+                if (lockIcon) lockIcon.setAttribute('data-lucide', 'lock');
+                lockBtn?.classList.remove('border-emerald-500/50', 'text-emerald-400');
+            }
+            window.lucide && lucide.createIcons();
+        }
+
+        function openAddModal() {
+            if (!isAdminMode) return;
+            editingMediaId = null;
+            fetchedTmdbDraft = {
+                type: 'movie',
+                seasons: [{ seasonNumber: 1, episodes: [{ number: 1, title: 'Episodio 1', iframe: '' }] }]
+            };
+            draftMovieServers = [{ name: '', url: '' }];
+
+            document.getElementById('add-modal-title').textContent = 'Añadir desde TMDb + Iframe';
+            document.getElementById('tmdb-type-select').value = 'movie';
+            document.getElementById('tmdb-id-input').value = '';
+            document.getElementById('tmdb-search-results').classList.add('hidden');
+            document.getElementById('tmdb-preview-card').classList.add('hidden');
+            document.getElementById('input-title').value = '';
+            document.getElementById('input-category').value = 'Tendencias';
+
+            handleTypeSelectChange();
+            renderMovieServerInputs();
+
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            window.lucide && lucide.createIcons();
+        }
+
+        function openEditModal(mediaId) {
+            const item = catalog.find(m => m.id === mediaId);
+            if (!item) return;
+
+            editingMediaId = item.id;
+            fetchedTmdbDraft = JSON.parse(JSON.stringify(item));
+            if (!Array.isArray(fetchedTmdbDraft.seasons) || fetchedTmdbDraft.seasons.length === 0) {
+                fetchedTmdbDraft.seasons = [{ seasonNumber: 1, episodes: [{ number: 1, title: 'Episodio 1', iframe: '' }] }];
+            }
+            draftMovieServers = (item.servers && item.servers.length > 0)
+                ? JSON.parse(JSON.stringify(item.servers))
+                : [{ name: '', url: '' }];
+
+            document.getElementById('add-modal-title').textContent = `Editando: ${item.title}`;
+            document.getElementById('tmdb-type-select').value = item.type === 'series' ? 'tv' : 'movie';
+            document.getElementById('tmdb-id-input').value = item.tmdbId || item.title;
+            document.getElementById('tmdb-search-results').classList.add('hidden');
+            document.getElementById('input-title').value = item.title;
+            document.getElementById('input-category').value = item.category || 'Tendencias';
+
+            showTmdbPreviewCard(item);
+            handleTypeSelectChange();
+            renderMovieServerInputs();
+
+            if (item.type === 'series') {
+                populateAdminSeasonSelector();
+                renderAdminSeasonEpisodes(0);
+            }
+
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            window.lucide && lucide.createIcons();
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function deleteMediaItem(mediaId) {
+            catalog = catalog.filter(m => m.id !== mediaId);
+            saveCatalogToLocal();
+            closePlayerModal();
+            renderHero();
+            renderCatalog();
+            showToast('Contenido eliminado del catálogo', 'info');
+        }
+
+        function handleTypeSelectChange() {
+            const type = document.getElementById('tmdb-type-select').value;
+            const movieSec = document.getElementById('movie-iframe-section');
+            const seriesSec = document.getElementById('series-iframe-section');
+            if (type === 'tv') {
+                movieSec.classList.add('hidden');
+                seriesSec.classList.remove('hidden');
+                populateAdminSeasonSelector();
+                const selIdx = parseInt(document.getElementById('admin-season-select').value, 10) || 0;
+                renderAdminSeasonEpisodes(selIdx);
+            } else {
+                movieSec.classList.remove('hidden');
+                seriesSec.classList.add('hidden');
+            }
+        }
+
+        function renderMovieServerInputs() {
+            const list = document.getElementById('movie-servers-list');
+            if (!list) return;
+            list.innerHTML = draftMovieServers.map((srv, idx) => `
+                <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-brand-card p-2.5 rounded-xl border border-brand-border">
+                    <input
+                        type="text"
+                        value="${escapeHtml(srv.name || '')}"
+                        oninput="draftMovieServers[${idx}].name = this.value"
+                        placeholder="Etiqueta (ej: Lulustream)"
+                        class="sm:w-40 px-3 py-2 bg-brand-surface border border-brand-border rounded-lg text-xs text-white"
+                    >
+                    <input
+                        type="text"
+                        data-server-url-idx="${idx}"
+                        value="${escapeHtml(srv.url || '')}"
+                        oninput="draftMovieServers[${idx}].url = this.value"
+                        placeholder="Pega enlace o código <iframe src='...'>"
+                        class="flex-1 px-3 py-2 bg-brand-surface border border-brand-border rounded-lg text-xs font-mono text-white"
+                    >
+                    ${draftMovieServers.length > 1 ? `
+                        <button type="button" onclick="removeMovieServerRow(${idx})" class="p-2 text-red-400 hover:bg-red-500/20 rounded-lg self-end sm:self-auto">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+            window.lucide && lucide.createIcons();
+        }
+
+        function addMovieServerRow() {
+            draftMovieServers.push({ name: '', url: '' });
+            renderMovieServerInputs();
+        }
+
+        function removeMovieServerRow(idx) {
+            draftMovieServers.splice(idx, 1);
+            renderMovieServerInputs();
+        }
+
+        function detectTmdbUrlInput(val) {
+            if (!val) return;
+            const tvMatch = val.match(/themoviedb\.org\/tv\/(\d+)/i);
+            const movieMatch = val.match(/themoviedb\.org\/movie\/(\d+)/i);
+            if (tvMatch) {
+                document.getElementById('tmdb-type-select').value = 'tv';
+                handleTypeSelectChange();
+            } else if (movieMatch) {
+                document.getElementById('tmdb-type-select').value = 'movie';
+                handleTypeSelectChange();
+            }
+        }
+
+        async function fetchFromTMDb() {
+            const raw = document.getElementById('tmdb-id-input').value.trim();
+            const type = document.getElementById('tmdb-type-select').value;
+            if (!raw) {
+                showToast('Escribe un título o ID de TMDb', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('fetch-tmdb-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<span>Buscando...</span>`;
+
+            try {
+                const urlIdMatch = raw.match(/themoviedb\.org\/(movie|tv)\/(\d+)/i);
+                const numericId = urlIdMatch ? urlIdMatch[2] : (/^\d+$/.test(raw) ? raw : null);
+
+                if (numericId) {
+                    await loadTmdbDetailsById(type, numericId);
+                } else {
+                    const searchRes = await fetch(`${TMDB_BASE_URL}/search/${type}?api_key=${tmdbApiKey}&language=es-ES&query=${encodeURIComponent(raw)}`);
+                    const searchData = await searchRes.json();
+                    const results = (searchData.results || []).slice(0, 6);
+                    if (results.length === 0) {
+                        showToast('No se encontraron resultados en TMDb', 'error');
+                    } else if (results.length === 1) {
+                        await loadTmdbDetailsById(type, results[0].id);
+                    } else {
+                        renderTmdbSearchResults(type, results);
+                    }
+                }
+            } catch (err) {
+                showToast('Error al conectar con TMDb', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Autorellenar</span>`;
+                window.lucide && lucide.createIcons();
+            }
+        }
+
+        function renderTmdbSearchResults(type, results) {
+            const container = document.getElementById('tmdb-search-results');
+            container.classList.remove('hidden');
+            container.innerHTML = results.map(r => {
+                const title = r.title || r.name || 'Sin título';
+                const year = (r.release_date || r.first_air_date || '').slice(0, 4);
+                const poster = r.poster_path ? `${TMDB_IMG_POSTER}${r.poster_path}` : 'https://placehold.co/100x150/1A1D26/FFFFFF?text=TV';
+                return `
+                    <button
+                        type="button"
+                        onclick="loadTmdbDetailsById('${type}', ${r.id})"
+                        class="flex items-center gap-2.5 p-2 rounded-xl bg-brand-surface hover:bg-white/10 border border-brand-border text-left transition-colors"
+                    >
+                        <img src="${poster}" alt="" class="w-10 h-14 object-cover rounded-lg shrink-0">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${escapeHtml(title)}</p>
+                            <p class="text-[11px] text-gray-400">${year || 'N/A'} • ★ ${(r.vote_average || 0).toFixed(1)}</p>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        async function loadTmdbDetailsById(type, tmdbId) {
+            document.getElementById('tmdb-search-results').classList.add('hidden');
+            const res = await fetch(`${TMDB_BASE_URL}/${type}/${tmdbId}?api_key=${tmdbApiKey}&language=es-ES&append_to_response=credits`);
+            if (!res.ok) {
+                showToast('No se pudo cargar la ficha desde TMDb', 'error');
+                return;
+            }
+            const data = await res.json();
+            const title = data.title || data.name || 'Sin título';
+            const year = parseInt((data.release_date || data.first_air_date || '2024').slice(0, 4), 10) || 2024;
+            const genres = (data.genres || []).map(g => g.name).join(', ') || 'General';
+            const cast = ((data.credits && data.credits.cast) || []).slice(0, 5).map(c => c.name).join(', ');
+            const duration = type === 'movie'
+                ? (data.runtime ? `${Math.floor(data.runtime / 60)}h ${data.runtime % 60}m` : '2h 00m')
+                : `${data.number_of_seasons || 1} Temp.`;
+
+            const existingSeasons = (fetchedTmdbDraft && fetchedTmdbDraft.seasons) ? fetchedTmdbDraft.seasons : [];
+
+            fetchedTmdbDraft = {
+                ...(fetchedTmdbDraft || {}),
+                tmdbId: data.id,
+                title,
+                type: type === 'tv' ? 'series' : 'movie',
+                genre: genres,
+                year,
+                rating: (data.vote_average || 8.0).toFixed(1),
+                duration,
+                cast,
+                poster: data.poster_path ? `${TMDB_IMG_POSTER}${data.poster_path}` : 'https://placehold.co/500x750/1A1D26/FFFFFF?text=MorvehTV',
+                backdrop: data.backdrop_path ? `${TMDB_IMG_BACKDROP}${data.backdrop_path}` : (data.poster_path ? `${TMDB_IMG_POSTER}${data.poster_path}` : ''),
+                synopsis: data.overview || 'Sin descripción en español.',
+                seasons: existingSeasons
+            };
+
+            document.getElementById('input-title').value = title;
+            showTmdbPreviewCard(fetchedTmdbDraft);
+
+            if (type === 'tv') {
+                const totalSeasons = Math.max(1, data.number_of_seasons || 1);
+                const mergedSeasons = [];
+                for (let s = 1; s <= totalSeasons; s++) {
+                    const prev = existingSeasons.find(x => Number(x.seasonNumber) === s);
+                    mergedSeasons.push(prev || { seasonNumber: s, episodes: [] });
+                }
+                fetchedTmdbDraft.seasons = mergedSeasons;
+                populateAdminSeasonSelector();
+                await loadTmdbSeasonEpisodes(0);
+            }
+
+            showToast(`Datos cargados: ${title}`, 'success');
+        }
+
+        function showTmdbPreviewCard(item) {
+            const card = document.getElementById('tmdb-preview-card');
+            if (!card) return;
+            card.classList.remove('hidden');
+            document.getElementById('preview-poster').src = item.poster || '';
+            document.getElementById('preview-title').textContent = item.title || '';
+            document.getElementById('preview-rating').textContent = `★ ${item.rating || '8.0'}`;
+            document.getElementById('preview-year').textContent = item.year || '';
+            document.getElementById('preview-genres').textContent = item.genre || '';
+            document.getElementById('preview-synopsis').textContent = item.synopsis || '';
+        }
+
+        function populateAdminSeasonSelector() {
+            const sel = document.getElementById('admin-season-select');
+            if (!sel || !fetchedTmdbDraft || !Array.isArray(fetchedTmdbDraft.seasons)) return;
+            sel.innerHTML = fetchedTmdbDraft.seasons.map((s, idx) =>
+                `<option value="${idx}">Temporada ${s.seasonNumber || idx + 1}</option>`
+            ).join('');
+        }
+
+        async function loadTmdbSeasonEpisodes(seasonIdxRaw) {
+            const seasonIdx = parseInt(seasonIdxRaw, 10) || 0;
+            if (!fetchedTmdbDraft || !fetchedTmdbDraft.seasons?.[seasonIdx]) return;
+            const seasonObj = fetchedTmdbDraft.seasons[seasonIdx];
+
+            if ((!seasonObj.episodes || seasonObj.episodes.length === 0) && fetchedTmdbDraft.tmdbId) {
+                try {
+                    const res = await fetch(`${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}/season/${seasonObj.seasonNumber}?api_key=${tmdbApiKey}&language=es-ES`);
+                    if (res.ok) {
+                        const sData = await res.json();
+                        seasonObj.episodes = (sData.episodes || []).map(ep => ({
+                            number: ep.episode_number,
+                            title: ep.name || `Episodio ${ep.episode_number}`,
+                            iframe: ''
+                        }));
+                    }
+                } catch (e) {}
+            }
+
+            if (!seasonObj.episodes || seasonObj.episodes.length === 0) {
+                seasonObj.episodes = [{ number: 1, title: 'Episodio 1', iframe: '' }];
+            }
+            renderAdminSeasonEpisodes(seasonIdx);
+        }
+
+        async function syncAllSeasonsFromTMDb() {
+            if (!fetchedTmdbDraft || !fetchedTmdbDraft.tmdbId) {
+                showToast('Primero busca la serie en TMDb', 'error');
+                return;
+            }
+            showToast('Sincronizando temporadas desde TMDb...', 'info');
+            await loadTmdbDetailsById('tv', fetchedTmdbDraft.tmdbId);
+        }
+
+        function renderAdminSeasonEpisodes(seasonIdx) {
+            const container = document.getElementById('admin-episodes-container');
+            if (!container || !fetchedTmdbDraft?.seasons?.[seasonIdx]) return;
+            const eps = fetchedTmdbDraft.seasons[seasonIdx].episodes || [];
+
+            container.innerHTML = eps.map((ep, epIdx) => `
+                <div class="p-2.5 rounded-xl bg-brand-card border border-brand-border space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-brand-red shrink-0">E${ep.number || epIdx + 1}</span>
+                        <input
+                            type="text"
+                            value="${escapeHtml(ep.title || '')}"
+                            oninput="fetchedTmdbDraft.seasons[${seasonIdx}].episodes[${epIdx}].title = this.value"
+                            placeholder="Título del episodio"
+                            class="flex-1 px-2.5 py-1 bg-brand-surface border border-brand-border rounded-lg text-xs text-white"
+                        >
+                        <button type="button" onclick="removeAdminEpisode(${seasonIdx}, ${epIdx})" class="text-red-400 hover:text-red-300 p-1">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <input
+                        type="text"
+                        value="${escapeHtml(ep.iframe || (ep.servers?.[0]?.url || ''))}"
+                        oninput="updateDraftEpisodeIframe(${seasonIdx}, ${epIdx}, this.value)"
+                        placeholder="Enlace o código <iframe> del capítulo..."
+                        class="w-full px-2.5 py-1.5 bg-brand-surface border border-brand-border rounded-lg text-xs font-mono text-white"
+                    >
+                </div>
+            `).join('');
+            window.lucide && lucide.createIcons();
+        }
+
+        function updateDraftEpisodeIframe(seasonIdx, epIdx, value) {
+            const ep = fetchedTmdbDraft?.seasons?.[seasonIdx]?.episodes?.[epIdx];
+            if (!ep) return;
+            ep.iframe = value;
+            const clean = extractIframeSrc(value);
+            ep.servers = clean ? [{ name: detectServerLabel(clean, 0), url: clean }] : [];
+        }
+
+        function addManualEpisodeToCurrentSeason() {
+            const seasonIdx = parseInt(document.getElementById('admin-season-select').value, 10) || 0;
+            const season = fetchedTmdbDraft?.seasons?.[seasonIdx];
+            if (!season) return;
+            const nextNum = (season.episodes?.length || 0) + 1;
+            season.episodes.push({ number: nextNum, title: `Episodio ${nextNum}`, iframe: '' });
+            renderAdminSeasonEpisodes(seasonIdx);
+        }
+
+        function addNewSeasonManual() {
+            if (!fetchedTmdbDraft) return;
+            if (!Array.isArray(fetchedTmdbDraft.seasons)) fetchedTmdbDraft.seasons = [];
+            const nextSeasonNum = fetchedTmdbDraft.seasons.length + 1;
+            fetchedTmdbDraft.seasons.push({
+                seasonNumber: nextSeasonNum,
+                episodes: [{ number: 1, title: 'Episodio 1', iframe: '' }]
+            });
+            populateAdminSeasonSelector();
+            const sel = document.getElementById('admin-season-select');
+            sel.value = String(fetchedTmdbDraft.seasons.length - 1);
+            renderAdminSeasonEpisodes(fetchedTmdbDraft.seasons.length - 1);
+        }
+
+        function removeAdminEpisode(seasonIdx, epIdx) {
+            const season = fetchedTmdbDraft?.seasons?.[seasonIdx];
+            if (!season) return;
+            season.episodes.splice(epIdx, 1);
+            renderAdminSeasonEpisodes(seasonIdx);
+        }
+
+        function handleAddContent(e) {
+            e.preventDefault();
+            try {
+                const title = document.getElementById('input-title').value.trim();
+                const category = document.getElementById('input-category').value;
+                const isSeries = document.getElementById('tmdb-type-select').value === 'tv';
+
+                if (!title) {
+                    showToast('Introduce un título', 'error');
+                    return;
+                }
+
+                // Sincronizar valores actuales del DOM para servidores de película
+                document.querySelectorAll('[data-server-url-idx]').forEach(inp => {
+                    const idx = parseInt(inp.getAttribute('data-server-url-idx'), 10);
+                    if (draftMovieServers[idx]) draftMovieServers[idx].url = inp.value;
+                });
+
+                const cleanServers = draftMovieServers
+                    .map((s, idx) => {
+                        const url = extractIframeSrc(s.url);
+                        if (!url) return null;
+                        return { name: (s.name || '').trim() || detectServerLabel(url, idx), url };
+                    })
+                    .filter(Boolean);
+
+                const base = fetchedTmdbDraft || {};
+                const finalItem = {
+                    id: editingMediaId || `${isSeries ? 'series' : 'movie'}-${base.tmdbId || Date.now()}`,
+                    tmdbId: base.tmdbId || null,
+                    title,
+                    type: isSeries ? 'series' : 'movie',
+                    category,
+                    genre: base.genre || category,
+                    year: base.year || new Date().getFullYear(),
+                    rating: base.rating || '8.2',
+                    duration: base.duration || (isSeries ? `${(base.seasons || []).length} Temp.` : '2h 00m'),
+                    cast: base.cast || 'Reparto no especificado',
+                    poster: base.poster || 'https://placehold.co/500x750/1A1D26/FFFFFF?text=' + encodeURIComponent(title),
+                    backdrop: base.backdrop || base.poster || 'https://placehold.co/1920x1080/14161D/FFFFFF?text=' + encodeURIComponent(title),
+                    synopsis: base.synopsis || 'Sin sinopsis disponible.',
+                    featured: base.featured || false,
+                    servers: isSeries ? [] : cleanServers,
+                    seasons: isSeries ? (base.seasons || []) : []
+                };
+
+                if (editingMediaId) {
+                    const idx = catalog.findIndex(m => m.id === editingMediaId);
+                    if (idx > -1) catalog[idx] = finalItem;
+                    else catalog.unshift(finalItem);
+                    showToast('Contenido actualizado correctamente', 'success');
+                } else {
+                    catalog.unshift(finalItem);
+                    showToast('Añadido al catálogo. Recuerda pulsar JSON para publicar en GitHub', 'success');
+                }
+
+                saveCatalogToLocal();
+                closeAddModal();
+                renderHero();
+                renderCatalog();
+            } catch (err) {
+                console.error(err);
+                showToast('Error al guardar el contenido', 'error');
+            }
+        }
+
+        // =====================================================================
+        // AJUSTES API KEY TMDB / PIN / JSON URL
+        // =====================================================================
+        function openApiModal() {
+            document.getElementById('tmdb-api-key-input').value = tmdbApiKey;
+            document.getElementById('admin-pin-input').value = adminPin;
+            document.getElementById('remote-json-url-input').value = remoteJsonUrl;
+            const modal = document.getElementById('api-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveTmdbApiKey() {
+            const key = document.getElementById('tmdb-api-key-input').value.trim();
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            const jsonUrl = document.getElementById('remote-json-url-input').value.trim() || './catalog.json';
+
+            if (key) {
+                tmdbApiKey = key;
+                localStorage.setItem('morvehtv_tmdb_key', key);
+            }
+            if (pin) {
+                adminPin = pin;
+                localStorage.setItem('morvehtv_admin_pin', pin);
+            }
+            remoteJsonUrl = jsonUrl;
+            localStorage.setItem('morvehtv_json_url', jsonUrl);
+
+            updateApiStatusIndicator();
+            closeApiModal();
+            await loadCatalogFromJsonSource(true);
+            renderHero();
+            renderCatalog();
+            showToast('Ajustes guardados y catálogo recargado', 'success');
+        }
+
+        function updateApiStatusIndicator() {
+            const dot = document.getElementById('api-dot');
+            if (!dot) return;
+            dot.classList.toggle('bg-emerald-400', Boolean(tmdbApiKey));
+            dot.classList.toggle('bg-amber-400', !tmdbApiKey);
+        }
+
+        // =====================================================================
+        // SISTEMA DE AUTENTICACIÓN DE USUARIOS E INVITACIONES
+        // =====================================================================
+        function loadUsersState() {
+            try {
+                registeredUsers = JSON.parse(localStorage.getItem('morvehtv_users') || '[]');
+                inviteCodes = JSON.parse(localStorage.getItem('morvehtv_invites') || '["MORVEH-VIP"]');
+                requireInviteCode = localStorage.getItem('morvehtv_require_invite') === '1';
+                const savedSession = localStorage.getItem('morvehtv_current_user');
+                currentUser = savedSession ? JSON.parse(savedSession) : null;
+            } catch (e) {
+                registeredUsers = [];
+                currentUser = null;
+            }
+        }
+
+        function saveUsersState() {
+            localStorage.setItem('morvehtv_users', JSON.stringify(registeredUsers));
+            localStorage.setItem('morvehtv_invites', JSON.stringify(inviteCodes));
+            localStorage.setItem('morvehtv_require_invite', requireInviteCode ? '1' : '0');
+            if (currentUser) localStorage.setItem('morvehtv_current_user', JSON.stringify(currentUser));
+            else localStorage.removeItem('morvehtv_current_user');
+        }
+
+        function updateHeaderAuthUI() {
+            const loginBtn = document.getElementById('header-login-btn');
+            const profileBox = document.getElementById('header-user-profile');
+            if (!loginBtn || !profileBox) return;
+
+            if (currentUser) {
+                loginBtn.classList.add('hidden');
+                profileBox.classList.remove('hidden');
+                profileBox.classList.add('flex');
+                document.getElementById('header-user-avatar').textContent = (currentUser.username || 'U')[0];
+                document.getElementById('header-user-name').textContent = currentUser.username || 'Usuario';
+            } else {
+                loginBtn.classList.remove('hidden');
+                profileBox.classList.add('hidden');
+                profileBox.classList.remove('flex');
+            }
+        }
+
+        function openAuthModal(tab = 'login') {
+            switchAuthTab(tab);
+            const hint = document.getElementById('reg-invite-label-hint');
+            if (hint) hint.textContent = requireInviteCode ? '(Obligatorio)' : '(Opcional)';
+            const modal = document.getElementById('auth-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const regForm = document.getElementById('register-form');
+            const tabLogin = document.getElementById('tab-login-btn');
+            const tabReg = document.getElementById('tab-register-btn');
+
+            if (tab === 'register') {
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                tabReg.classList.add('bg-brand-red', 'text-white');
+                tabReg.classList.remove('text-gray-400');
+                tabLogin.classList.remove('bg-brand-red', 'text-white');
+                tabLogin.classList.add('text-gray-400');
+            } else {
+                regForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                tabLogin.classList.add('bg-brand-red', 'text-white');
+                tabLogin.classList.remove('text-gray-400');
+                tabReg.classList.remove('bg-brand-red', 'text-white');
+                tabReg.classList.add('text-gray-400');
+            }
+        }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const idf = document.getElementById('login-identifier').value.trim().toLowerCase();
+            const pass = document.getElementById('login-password').value;
+
+            const user = registeredUsers.find(u =>
+                (u.email.toLowerCase() === idf || u.username.toLowerCase() === idf) && u.password === pass
+            );
+            if (!user) {
+                showToast('Usuario o contraseña incorrectos', 'error');
+                return;
+            }
+            completeUserLogin(user);
+        }
+
+        function handleRegisterSubmit(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const password = document.getElementById('reg-password').value;
+            const code = document.getElementById('reg-invite-code').value.trim().toUpperCase();
+
+            if (requireInviteCode && !inviteCodes.includes(code)) {
+                showToast('Código de invitación inválido o requerido', 'error');
+                return;
+            }
+            if (registeredUsers.some(u => u.email === email || u.username.toLowerCase() === username.toLowerCase())) {
+                showToast('El usuario o correo ya existe', 'error');
+                return;
+            }
+
+            const newUser = { id: 'u-' + Date.now(), username, email, password, createdAt: new Date().toISOString() };
+            registeredUsers.push(newUser);
+            completeUserLogin(newUser);
+            showToast(`¡Bienvenido, ${username}!`, 'success');
+        }
+
+        function loginDemoUser() {
+            const demo = { id: 'demo-user', username: 'Invitado', email: 'demo@morvehtv.es' };
+            completeUserLogin(demo);
+            showToast('Sesión demo iniciada', 'success');
+        }
+
+        function completeUserLogin(user) {
+            currentUser = { id: user.id, username: user.username, email: user.email };
+            saveUsersState();
+            updateHeaderAuthUI();
+            watchlist = JSON.parse(localStorage.getItem(getUserStorageKey('watchlist')) || '[]');
+            continueWatching = JSON.parse(localStorage.getItem(getUserStorageKey('continue_watching')) || '[]');
+            updateWatchlistBadge();
+            renderCatalog();
+            closeAuthModal();
+
+            if (typeof pendingPostAuthAction === 'function') {
+                const fn = pendingPostAuthAction;
+                pendingPostAuthAction = null;
+                fn();
+            }
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            saveUsersState();
+            updateHeaderAuthUI();
+            watchlist = [];
+            continueWatching = [];
+            updateWatchlistBadge();
+            renderCatalog();
+            showToast('Sesión cerrada', 'info');
+        }
+
+        function openUsersAdminModal() {
+            if (!isAdminMode) return;
+            document.getElementById('invite-only-toggle').checked = requireInviteCode;
+            renderUsersAdminLists();
+            const modal = document.getElementById('users-admin-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            window.lucide && lucide.createIcons();
+        }
+
+        function closeUsersAdminModal() {
+            const modal = document.getElementById('users-admin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleInviteOnlySetting(checked) {
+            requireInviteCode = checked;
+            saveUsersState();
+            showToast(checked ? 'Registro restringido a invitaciones' : 'Registro abierto activado', 'info');
+        }
+
+        function generateInviteCode() {
+            const code = 'MORVEH-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+            inviteCodes.push(code);
+            saveUsersState();
+            renderUsersAdminLists();
+            showToast(`Código generado: ${code}`, 'success');
+        }
+
+        function removeInviteCode(code) {
+            inviteCodes = inviteCodes.filter(c => c !== code);
+            saveUsersState();
+            renderUsersAdminLists();
+        }
+
+        function deleteRegisteredUser(userId) {
+            registeredUsers = registeredUsers.filter(u => u.id !== userId);
+            saveUsersState();
+            renderUsersAdminLists();
+        }
+
+        function renderUsersAdminLists() {
+            const codesList = document.getElementById('invite-codes-list');
+            const usersList = document.getElementById('registered-users-list');
+            if (codesList) {
+                codesList.innerHTML = inviteCodes.map(c => `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-surface border border-brand-border text-xs font-mono text-emerald-400">
+                        ${escapeHtml(c)}
+                        <button type="button" onclick="removeInviteCode('${escapeHtml(c)}')" class="text-gray-400 hover:text-red-400">×</button>
+                    </span>
+                `).join('');
+            }
+            if (usersList) {
+                usersList.innerHTML = registeredUsers.length === 0
+                    ? `<p class="text-xs text-gray-500">Aún no hay usuarios registrados.</p>`
+                    : registeredUsers.map(u => `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-brand-card border border-brand-border text-xs">
+                            <div>
+                                <span class="font-bold text-white">${escapeHtml(u.username)}</span>
+                                <span class="text-gray-400 ml-2">${escapeHtml(u.email)}</span>
+                            </div>
+                            <button type="button" onclick="deleteRegisteredUser('${u.id}')" class="text-red-400 hover:text-red-300">Eliminar</button>
+                        </div>
+                    `).join('');
+            }
+        }
+
+        // =====================================================================
+        // UTILIDADES, EVENTOS Y NOTIFICACIONES TOAST
+        // =====================================================================
+        function setupEventListeners() {
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    searchQuery = e.target.value;
+                    if (clearBtn) clearBtn.classList.toggle('hidden', searchQuery.trim() === '');
+                    renderHero();
+                    renderCatalog();
+                });
+            }
+
+            window.addEventListener('scroll', () => {
+                const nav = document.getElementById('navbar');
+                if (!nav) return;
+                if (window.scrollY > 30) {
+                    nav.classList.add('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
+                } else {
+                    nav.classList.remove('bg-brand-dark/95', 'backdrop-blur-md', 'shadow-lg');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    const fsOverlay = document.getElementById('fullscreen-player-overlay');
+                    if (fsOverlay && !fsOverlay.classList.contains('hidden')) {
+                        closeFullscreenPlayer();
+                        return;
+                    }
+                    closePlayerModal();
+                    closeAddModal();
+                    closePinModal();
+                    closeApiModal();
+                    closeAuthModal();
+                    closeUsersAdminModal();
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: 'border-emerald-500/40 bg-zinc-900/95 text-emerald-300',
+                error: 'border-red-500/40 bg-zinc-900/95 text-red-300',
+                info: 'border-white/15 bg-zinc-900/95 text-gray-200'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-2xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
