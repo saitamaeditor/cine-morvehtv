@@ -186,6 +186,18 @@
                         </div>
                     </div>
 
+                    <!-- Escudo Bloqueador de Popups / Anuncios -->
+                    <button 
+                        onclick="toggleAdBlockShield()" 
+                        id="adblock-toggle-btn"
+                        class="flex items-center gap-1.5 px-2.5 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-semibold transition-all shrink-0"
+                        title="Bloqueador de Popups y Redirecciones Activo (Clic para alternar)"
+                    >
+                        <i id="adblock-shield-icon" data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                        <span class="hidden md:inline">Anti-Popups</span>
+                        <span id="blocked-popups-badge" class="hidden px-1.5 py-0.2 text-[10px] font-bold bg-emerald-500 text-black rounded-full">0</span>
+                    </button>
+
                     <!-- Botón Modo Admin (Candado discreto para visitantes, activo para el dueño) -->
                     <button 
                         onclick="toggleAdminMode()" 
@@ -396,6 +408,9 @@
                 ></video>
                 <!-- Barra rápida para espejos Lulustream / apertura directa opcional -->
                 <div id="iframe-fallback-banner" class="hidden absolute bottom-3 right-3 z-20 flex flex-wrap items-center gap-2 bg-black/85 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-xl shadow-lg opacity-85 hover:opacity-100 transition-opacity">
+                    <button type="button" id="iframe-sandbox-btn" onclick="toggleIframeSandboxMode()" class="px-2 py-0.5 text-[10px] font-bold rounded bg-white/10 hover:bg-emerald-600 text-gray-200 hover:text-white transition-colors" title="Activa sandbox estricto en el iframe para impedir que el servidor abra popups (desactívalo si el reproductor no carga)">
+                        Sandbox: OFF
+                    </button>
                     <div id="lulu-mirror-controls" class="hidden items-center gap-1 pr-2 border-r border-white/15">
                         <span class="text-[10px] text-gray-400 mr-1">Espejo:</span>
                         <button type="button" onclick="switchLuluMirror('lulustream.com')" class="px-2 py-0.5 text-[10px] font-bold rounded bg-white/10 hover:bg-brand-red text-white">lulustream</button>
@@ -961,6 +976,119 @@
         let continueWatching = [];
         let draftMovieServers = [{ name: '', url: '' }];
 
+        let adBlockEnabled = localStorage.getItem('morvehtv_adblock') !== '0';
+        let blockedPopupsCount = 0;
+        let allowLegitPopupOnce = false;
+        let iframeSandboxStrict = false;
+        const nativeWindowOpen = window.open.bind(window);
+
+        // =========================================================================
+        // 0. ESCUDO BLOQUEADOR DE POPUPS, REDIRECCIONES Y ANUNCIOS INTRUSIVOS
+        // =========================================================================
+        function initAdBlockerShield() {
+            // 1. Interceptar window.open no autorizados
+            window.open = function(url, target, features) {
+                if (!adBlockEnabled || allowLegitPopupOnce) {
+                    allowLegitPopupOnce = false;
+                    return nativeWindowOpen(url, target, features);
+                }
+                registerBlockedPopup(url || 'Ventana emergente');
+                return null;
+            };
+
+            // 2. Bloquear clics en enlaces ocultos o capas transparentes publicitarias (popunders)
+            document.addEventListener('click', (e) => {
+                if (!adBlockEnabled) return;
+                const anchor = e.target.closest('a[target="_blank"]');
+                if (!anchor) return;
+                const href = (anchor.getAttribute('href') || '').trim();
+                const isInternalOrAllowed = anchor.id === 'banner-direct-link' || href.startsWith('#') || href.includes('themoviedb.org');
+                if (!isInternalOrAllowed) {
+                    const rect = anchor.getBoundingClientRect();
+                    const isOverlayTrap = rect.width > window.innerWidth * 0.7 && rect.height > window.innerHeight * 0.7;
+                    const looksLikeAd = /(doubleclick|popads|popcash|exoclick|juicyads|adsterra|propellerads|trafficjunky|clickadu|hilltopads|outbrain|taboola)/i.test(href);
+                    if (isOverlayTrap || looksLikeAd) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        registerBlockedPopup(href);
+                    }
+                }
+            }, true);
+
+            // 3. Limpiar periódicamente iframes/overlays externos inyectados fuera del reproductor
+            setInterval(() => {
+                if (!adBlockEnabled) return;
+                document.querySelectorAll('body > iframe, body > div[style*="z-index: 2147483647"]').forEach(el => {
+                    if (el.id !== 'video-iframe' && !el.closest('#player-modal')) {
+                        el.remove();
+                        registerBlockedPopup('Capa publicitaria externa');
+                    }
+                });
+            }, 2500);
+
+            updateAdBlockUI();
+        }
+
+        function registerBlockedPopup(source) {
+            blockedPopupsCount++;
+            updateAdBlockUI();
+            if (blockedPopupsCount <= 3 || blockedPopupsCount % 5 === 0) {
+                showToast(`Escudo activo: popup bloqueado (${blockedPopupsCount})`, 'success');
+            }
+        }
+
+        function toggleAdBlockShield() {
+            adBlockEnabled = !adBlockEnabled;
+            localStorage.setItem('morvehtv_adblock', adBlockEnabled ? '1' : '0');
+            updateAdBlockUI();
+            showToast(
+                adBlockEnabled ? 'Bloqueador Anti-Popups activado' : 'Bloqueador Anti-Popups desactivado',
+                adBlockEnabled ? 'success' : 'info'
+            );
+        }
+
+        function updateAdBlockUI() {
+            const btn = document.getElementById('adblock-toggle-btn');
+            const icon = document.getElementById('adblock-shield-icon');
+            const badge = document.getElementById('blocked-popups-badge');
+            if (!btn || !icon || !badge) return;
+
+            if (adBlockEnabled) {
+                btn.className = 'flex items-center gap-1.5 px-2.5 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-semibold transition-all shrink-0';
+                icon.setAttribute('data-lucide', 'shield-check');
+                if (blockedPopupsCount > 0) {
+                    badge.textContent = blockedPopupsCount;
+                    badge.classList.remove('hidden');
+                }
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-2.5 py-2 bg-brand-card hover:bg-white/10 border border-brand-border text-gray-400 rounded-xl text-xs font-semibold transition-all shrink-0';
+                icon.setAttribute('data-lucide', 'shield-off');
+                badge.classList.add('hidden');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleIframeSandboxMode() {
+            iframeSandboxStrict = !iframeSandboxStrict;
+            const btn = document.getElementById('iframe-sandbox-btn');
+            if (btn) {
+                btn.textContent = iframeSandboxStrict ? 'Sandbox: ON' : 'Sandbox: OFF';
+                btn.className = iframeSandboxStrict
+                    ? 'px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-600 text-white transition-colors'
+                    : 'px-2 py-0.5 text-[10px] font-bold rounded bg-white/10 hover:bg-emerald-600 text-gray-200 hover:text-white transition-colors';
+            }
+            const servers = getActiveServersList();
+            if (servers[currentServerIndex]?.url) {
+                loadStreamUrlIntoPlayer(servers[currentServerIndex].url);
+            }
+            showToast(
+                iframeSandboxStrict
+                    ? 'Sandbox activado: bloquea popups internos del reproductor'
+                    : 'Sandbox desactivado: compatibilidad total con todos los servidores',
+                'info'
+            );
+        }
+
         // =========================================================================
         // 1. UTILIDADES DE ENLACES Y NORMALIZACIÓN JSON
         // =========================================================================
@@ -1105,6 +1233,7 @@
         // 2. INICIALIZACIÓN DE LA APLICACIÓN
         // =========================================================================
         async function initApp() {
+            initAdBlockerShield();
             initAuthSystem();
 
             let remoteItems = null;
@@ -1919,6 +2048,9 @@
                 newIframe.title = 'Reproductor de Video';
                 newIframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
                 newIframe.allowFullscreen = true;
+                if (iframeSandboxStrict) {
+                    newIframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-presentation');
+                }
                 wrapper.insertBefore(newIframe, video);
             }
         }
@@ -1941,7 +2073,8 @@
             const h = 576;
             const left = (window.screen.width - w) / 2;
             const top = (window.screen.height - h) / 2;
-            window.open(url, 'MorvehTVPlayer', `width=${w},height=${h},top=${top},left=${left},resizable=yes,scrollbars=no`);
+            allowLegitPopupOnce = true;
+            nativeWindowOpen(url, 'MorvehTVPlayer', `width=${w},height=${h},top=${top},left=${left},resizable=yes,scrollbars=no`);
         }
 
         // =========================================================================
