@@ -1855,7 +1855,210 @@
         // 6. FICHA DE DETALLES Y REPRODUCTOR EN PANTALLA COMPLETA
         // =========================================================================
         function openPlayerModal(mediaId) {
-// ... existing code ... -->
+            const media = catalog.find(m => m.id === mediaId);
+            if (!media) return;
+
+            requireAuth(() => {
+                currentMedia = media;
+                const savedProgress = continueWatching.find(c => c.mediaId === media.id);
+                currentSeasonIndex = savedProgress ? (savedProgress.seasonIdx || 0) : 0;
+                currentEpisodeIndex = savedProgress ? (savedProgress.episodeIdx || 0) : 0;
+                currentServerIndex = 0;
+
+                document.getElementById('detail-backdrop').src = media.backdrop || media.poster;
+                document.getElementById('detail-poster').src = media.poster;
+                document.getElementById('modal-badge').textContent = media.type === 'series' ? 'SERIE' : 'PELÍCULA';
+                document.getElementById('modal-rating').innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> ${media.rating || '8.5'}`;
+                document.getElementById('modal-year').textContent = media.year || '';
+                document.getElementById('modal-duration').textContent = media.duration || '';
+                document.getElementById('modal-title').textContent = media.title;
+                document.getElementById('modal-genre').textContent = media.genre || '';
+                document.getElementById('modal-category').textContent = media.category || 'Tendencias';
+                document.getElementById('modal-synopsis').textContent = media.synopsis || 'Sin sinopsis disponible.';
+                document.getElementById('modal-cast').textContent = media.cast || 'No disponible';
+
+                updateModalWatchlistButton();
+                const wlBtn = document.getElementById('modal-watchlist-btn');
+                if (wlBtn) wlBtn.onclick = (e) => toggleWatchlist(media.id, e);
+
+                const editBtn = document.getElementById('modal-edit-btn');
+                const delBtn = document.getElementById('modal-delete-btn');
+                if (editBtn && delBtn) {
+                    if (isAdminMode) {
+                        editBtn.classList.remove('hidden');
+                        editBtn.classList.add('flex');
+                        editBtn.onclick = () => {
+                            closePlayerModal();
+                            openEditModal(media.id);
+                        };
+                        delBtn.classList.remove('hidden');
+                        delBtn.onclick = () => deleteMediaItem(media.id);
+                    } else {
+                        editBtn.classList.add('hidden');
+                        editBtn.classList.remove('flex');
+                        delBtn.classList.add('hidden');
+                    }
+                }
+
+                const seriesControls = document.getElementById('series-controls');
+                if (media.type === 'series') {
+                    seriesControls.classList.remove('hidden');
+                    renderDetailSeasonsAndEpisodes();
+                } else {
+                    seriesControls.classList.add('hidden');
+                }
+
+                const modal = document.getElementById('player-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+
+        function closePlayerModal() {
+            const modal = document.getElementById('player-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function updateModalWatchlistButton() {
+            const btn = document.getElementById('modal-watchlist-btn');
+            if (!btn || !currentMedia) return;
+            const inList = watchlist.includes(currentMedia.id);
+            btn.innerHTML = inList
+                ? `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i><span>En Mi Lista</span>`
+                : `<i data-lucide="plus" class="w-4 h-4"></i><span>Mi Lista</span>`;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderDetailSeasonsAndEpisodes() {
+            if (!currentMedia || currentMedia.type !== 'series') return;
+            const seasons = Array.isArray(currentMedia.seasons) ? currentMedia.seasons : [];
+            const select = document.getElementById('season-select');
+            const list = document.getElementById('episodes-list');
+            if (!select || !list) return;
+
+            if (seasons.length === 0) {
+                select.innerHTML = '<option value="0">Sin temporadas</option>';
+                list.innerHTML = '<p class="text-xs text-gray-400 col-span-2">No hay capítulos disponibles todavía.</p>';
+                return;
+            }
+
+            if (currentSeasonIndex >= seasons.length) currentSeasonIndex = 0;
+
+            select.innerHTML = seasons
+                .map((s, idx) => `<option value="${idx}" ${idx === currentSeasonIndex ? 'selected' : ''}>Temporada ${s.seasonNumber || (idx + 1)}</option>`)
+                .join('');
+
+            const activeSeason = seasons[currentSeasonIndex];
+            const episodes = Array.isArray(activeSeason?.episodes) ? activeSeason.episodes : [];
+
+            list.innerHTML = episodes.length === 0
+                ? '<p class="text-xs text-gray-400 col-span-2">Esta temporada aún no tiene capítulos cargados.</p>'
+                : episodes.map((ep, eIdx) => {
+                    const isSelected = eIdx === currentEpisodeIndex;
+                    return `
+                        <button
+                            type="button"
+                            onclick="playSeriesEpisode(${currentSeasonIndex}, ${eIdx})"
+                            class="flex items-center justify-between gap-2.5 p-3 rounded-xl border text-left transition-all ${
+                                isSelected
+                                    ? 'bg-brand-red/15 border-brand-red text-white'
+                                    : 'bg-brand-card hover:bg-white/10 border-brand-border text-gray-200'
+                            }"
+                        >
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-7 h-7 rounded-lg bg-brand-red text-white text-xs font-bold flex items-center justify-center shrink-0">
+                                    ${ep.number || (eIdx + 1)}
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold truncate">${ep.title || `Episodio ${eIdx + 1}`}</p>
+                                    <p class="text-[11px] text-gray-400">${ep.duration || '45m'}</p>
+                                </div>
+                            </div>
+                            <i data-lucide="play" class="w-4 h-4 text-brand-red shrink-0"></i>
+                        </button>
+                    `;
+                }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function handleSeasonChange() {
+            const select = document.getElementById('season-select');
+            currentSeasonIndex = Number(select?.value) || 0;
+            currentEpisodeIndex = 0;
+            renderDetailSeasonsAndEpisodes();
+        }
+
+        function playSeriesEpisode(sIdx, eIdx) {
+            currentSeasonIndex = sIdx;
+            currentEpisodeIndex = eIdx;
+            currentServerIndex = 0;
+            renderDetailSeasonsAndEpisodes();
+            launchFullscreenPlayer();
+        }
+
+        function launchFullscreenPlayer() {
+            if (!currentMedia) return;
+            const overlay = document.getElementById('fullscreen-player-overlay');
+            const titleEl = document.getElementById('fs-player-title');
+
+            if (titleEl) {
+                if (currentMedia.type === 'series') {
+                    const s = currentMedia.seasons?.[currentSeasonIndex];
+                    const ep = s?.episodes?.[currentEpisodeIndex];
+                    titleEl.textContent = `${currentMedia.title} • T${s?.seasonNumber || (currentSeasonIndex + 1)}:E${ep?.number || (currentEpisodeIndex + 1)} ${ep?.title ? `- ${ep.title}` : ''}`;
+                } else {
+                    titleEl.textContent = currentMedia.title;
+                }
+            }
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            currentServerIndex = 0;
+            updatePlayerIframeAndServers();
+
+            if (overlay.requestFullscreen) {
+                overlay.requestFullscreen().catch(() => {});
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeFullscreenPlayer() {
+            const overlay = document.getElementById('fullscreen-player-overlay');
+            const video = document.getElementById('native-video-player');
+            const oldIframe = document.getElementById('video-iframe');
+
+            if (hlsInstance) {
+                hlsInstance.destroy();
+                hlsInstance = null;
+            }
+            if (video) {
+                video.pause();
+                video.removeAttribute('src');
+            }
+            if (oldIframe) {
+                oldIframe.src = 'about:blank';
+            }
+
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function toggleNativeBrowserFullscreen() {
+            const overlay = document.getElementById('fullscreen-player-overlay');
+            if (!document.fullscreenElement) {
+                if (overlay.requestFullscreen) overlay.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            }
+        }
+
         function handleAddContent(e) {
             e.preventDefault();
             try {
@@ -2534,4 +2737,138 @@
         }
 
         function deleteMediaItem(mediaId) {
-// ... existing code ... -->
+            catalog = catalog.filter(m => m.id !== mediaId);
+            saveCatalogToStorage();
+            closePlayerModal();
+            renderHero();
+            renderCatalog();
+            showToast('Título eliminado del catálogo', 'info');
+        }
+
+        // =========================================================================
+        // 9. AJUSTES TMDB, EXPORTACIÓN E IMPORTACIÓN DE CATALOG.JSON
+        // =========================================================================
+        function openApiModal() {
+            document.getElementById('tmdb-api-key-input').value = tmdbApiKey;
+            document.getElementById('admin-pin-input').value = adminPin;
+            document.getElementById('remote-json-url-input').value = remoteJsonUrl;
+            const modal = document.getElementById('api-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('api-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveTmdbApiKey() {
+            const newKey = document.getElementById('tmdb-api-key-input').value.trim();
+            const newPin = document.getElementById('admin-pin-input').value.trim();
+            const newJson = document.getElementById('remote-json-url-input').value.trim();
+
+            if (newKey) {
+                tmdbApiKey = newKey;
+                localStorage.setItem('morvehtv_tmdb_key', tmdbApiKey);
+            }
+            if (newPin) {
+                adminPin = newPin;
+                localStorage.setItem('morvehtv_admin_pin', adminPin);
+            }
+            remoteJsonUrl = newJson || './catalog.json';
+            localStorage.setItem('morvehtv_json_url', remoteJsonUrl);
+
+            updateApiStatusIndicator();
+            closeApiModal();
+
+            try {
+                const reloaded = await loadCatalogFromJsonSource();
+                if (reloaded && reloaded.length > 0) {
+                    catalog = reloaded;
+                    saveCatalogToStorage();
+                    renderHero();
+                    renderCatalog();
+                }
+            } catch (e) {}
+
+            showToast('Ajustes guardados correctamente', 'success');
+        }
+
+        function updateApiStatusIndicator() {
+            const dot = document.getElementById('api-dot');
+            if (!dot) return;
+            dot.className = tmdbApiKey
+                ? 'w-2 h-2 rounded-full bg-emerald-400'
+                : 'w-2 h-2 rounded-full bg-amber-400';
+        }
+
+        function publishCatalogJSON() {
+            const dataStr = JSON.stringify(catalog, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'catalog.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Descargado catalog.json listo para subir a GitHub', 'success');
+        }
+
+        function importCatalogJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const rawList = Array.isArray(parsed)
+                        ? parsed
+                        : (Array.isArray(parsed.catalog) ? parsed.catalog : null);
+                    if (!rawList) throw new Error('Formato JSON inválido');
+                    catalog = rawList.map((item, idx) => normalizeCatalogItemFromJson(item, idx)).filter(Boolean);
+                    saveCatalogToStorage();
+                    renderHero();
+                    renderCatalog();
+                    showToast(`Catálogo importado (${catalog.length} títulos)`, 'success');
+                } catch (err) {
+                    showToast('Error al leer el archivo JSON', 'info');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetCatalogData() {
+            catalog = [...DEFAULT_CATALOG];
+            saveCatalogToStorage();
+            renderHero();
+            renderCatalog();
+            showToast('Catálogo base restaurado', 'info');
+        }
+
+        // =========================================================================
+        // 10. NOTIFICACIONES TOAST Y ARRANQUE
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const accent = type === 'success' ? 'border-emerald-500/50 text-emerald-200' : 'border-brand-border text-gray-100';
+            toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-card/95 backdrop-blur-md border ${accent} text-xs font-semibold shadow-2xl transition-all duration-300`;
+            toast.innerHTML = `
+                <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-brand-red'}"></span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
