@@ -1045,6 +1045,9 @@
         let iframeSandboxStrict = localStorage.getItem('morvehtv_adblock') !== '0';
         const nativeWindowOpen = window.open.bind(window);
 
+        // Servidores que solo funcionan en "Ventana limpia": se abren directamente en una ventana aparte
+        const POPUP_ONLY_HOSTS = ['byselapuix.com'];
+
         // =====================================================================
         // INICIALIZACIÓN Y GESTIÓN DE DATOS (JSON + LOCALSTORAGE)
         // =====================================================================
@@ -1843,6 +1846,17 @@
                 return;
             }
 
+            if (isPopupOnlyUrl(url)) {
+                iframe.src = 'about:blank';
+                iframe.classList.add('hidden');
+                video.classList.add('hidden');
+                video.pause();
+                banner.classList.remove('hidden');
+                if (directLink) directLink.href = url;
+                openCleanWindow(url);
+                return;
+            }
+
             banner.classList.remove('hidden');
             if (directLink) directLink.href = url;
             if (luluControls) {
@@ -1898,7 +1912,19 @@
         function openPopupPlayer() {
             const servers = getActiveServersList();
             const url = servers[currentServerIndex]?.url;
-            if (!url) return;
+            if (url) openCleanWindow(url);
+        }
+
+        function isPopupOnlyUrl(url) {
+            try {
+                const host = new URL(url).hostname.replace(/^www\./, '');
+                return POPUP_ONLY_HOSTS.some(d => host === d || host.endsWith('.' + d));
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function openCleanWindow(url) {
             allowLegitPopupOnce = true;
             const w = Math.min(1100, window.screen.width - 80);
             const h = Math.min(640, window.screen.height - 80);
