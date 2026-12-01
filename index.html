@@ -747,6 +747,7 @@
                             type="text"
                             id="tmdb-id-input"
                             oninput="detectTmdbUrlInput(this.value)"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault();fetchFromTMDb();}"
                             placeholder="Ej: Dune, 693134, tt15239678..."
                             class="flex-1 px-3.5 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
                         >
@@ -2184,20 +2185,20 @@
         function renderMovieServersEditor() {
             const container = document.getElementById('movie-servers-list');
             container.innerHTML = draftMovieServers.map((srv, idx) => `
-                <div class="flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-brand-card border border-brand-border">
+                <div class="movie-server-row flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-brand-card border border-brand-border">
                     <input
                         type="text"
-                        value="${srv.name}"
+                        value="${(srv.name || '').replace(/"/g, '&quot;')}"
                         oninput="draftMovieServers[${idx}].name = this.value"
                         placeholder="Nombre (ej: Lulustream HD)"
-                        class="sm:w-44 px-3 py-2 bg-brand-surface border border-brand-border rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                        class="server-name-input sm:w-44 px-3 py-2 bg-brand-surface border border-brand-border rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
                     >
                     <input
                         type="text"
-                        value="${srv.url}"
+                        value="${(srv.url || '').replace(/"/g, '&quot;')}"
                         oninput="draftMovieServers[${idx}].url = this.value"
                         placeholder="Pega enlace o <iframe src='...'>"
-                        class="flex-1 px-3 py-2 bg-brand-surface border border-brand-border rounded-lg text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                        class="server-url-input flex-1 px-3 py-2 bg-brand-surface border border-brand-border rounded-lg text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
                     >
                     <button type="button" onclick="removeMovieServerRow(${idx})" class="px-2.5 py-2 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-400 self-end sm:self-auto">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -2290,88 +2291,93 @@
         }
 
         async function selectTmdbSearchResult(tmdbId, type) {
-            document.getElementById('tmdb-search-results').classList.add('hidden');
-            const detailRes = await fetch(`${TMDB_BASE_URL}/${type}/${tmdbId}?api_key=${tmdbApiKey}&language=es-ES&append_to_response=credits`);
-            if (!detailRes.ok) throw new Error('No se pudieron obtener los detalles desde TMDb.');
-            const data = await detailRes.json();
+            try {
+                document.getElementById('tmdb-search-results').classList.add('hidden');
+                const detailRes = await fetch(`${TMDB_BASE_URL}/${type}/${tmdbId}?api_key=${tmdbApiKey}&language=es-ES&append_to_response=credits`);
+                if (!detailRes.ok) throw new Error('No se pudieron obtener los detalles desde TMDb.');
+                const data = await detailRes.json();
 
-            const title = data.title || data.name || 'Sin título';
-            const year = Number((data.release_date || data.first_air_date || '').slice(0, 4)) || new Date().getFullYear();
-            const genres = (data.genres || []).map(g => g.name).join(', ') || 'General';
-            const cast = (data.credits?.cast || []).slice(0, 5).map(c => c.name).join(', ') || 'No disponible';
-            const poster = data.poster_path ? `${TMDB_IMG_POSTER}${data.poster_path}` : `https://placehold.co/500x750/1A1D26/FFFFFF?text=${encodeURIComponent(title)}`;
-            const backdrop = data.backdrop_path ? `${TMDB_IMG_BACKDROP}${data.backdrop_path}` : poster;
-            const duration = type === 'movie'
-                ? (data.runtime ? `${Math.floor(data.runtime / 60)}h ${data.runtime % 60}m` : 'HD')
-                : `${data.number_of_seasons || 1} Temporada(s)`;
+                const title = data.title || data.name || 'Sin título';
+                const year = Number((data.release_date || data.first_air_date || '').slice(0, 4)) || new Date().getFullYear();
+                const genres = (data.genres || []).map(g => g.name).join(', ') || 'General';
+                const cast = (data.credits?.cast || []).slice(0, 5).map(c => c.name).join(', ') || 'No disponible';
+                const poster = data.poster_path ? `${TMDB_IMG_POSTER}${data.poster_path}` : `https://placehold.co/500x750/1A1D26/FFFFFF?text=${encodeURIComponent(title)}`;
+                const backdrop = data.backdrop_path ? `${TMDB_IMG_BACKDROP}${data.backdrop_path}` : poster;
+                const duration = type === 'movie'
+                    ? (data.runtime ? `${Math.floor(data.runtime / 60)}h ${data.runtime % 60}m` : 'HD')
+                    : `${data.number_of_seasons || 1} Temporada(s)`;
 
-            const existingSeasons = fetchedTmdbDraft?.seasons || [];
+                const existingSeasons = fetchedTmdbDraft?.seasons || [];
 
-            fetchedTmdbDraft = {
-                id: editingMediaId || `${type === 'tv' ? 'series' : 'movie'}-${data.id}`,
-                tmdbId: data.id,
-                title,
-                type: type === 'tv' ? 'series' : 'movie',
-                genre: genres,
-                year,
-                rating: (data.vote_average || 8.0).toFixed(1),
-                duration,
-                cast,
-                poster,
-                backdrop,
-                synopsis: data.overview || 'Sin sinopsis disponible en español.',
-                seasons: existingSeasons
-            };
+                fetchedTmdbDraft = {
+                    id: editingMediaId || `${type === 'tv' ? 'series' : 'movie'}-${data.id}`,
+                    tmdbId: data.id,
+                    title,
+                    type: type === 'tv' ? 'series' : 'movie',
+                    genre: genres,
+                    year,
+                    rating: (data.vote_average || 8.0).toFixed(1),
+                    duration,
+                    cast,
+                    poster,
+                    backdrop,
+                    synopsis: data.overview || 'Sin sinopsis disponible en español.',
+                    seasons: existingSeasons
+                };
 
-            document.getElementById('input-title').value = title;
-            showTmdbPreviewCard(fetchedTmdbDraft);
+                document.getElementById('input-title').value = title;
+                showTmdbPreviewCard(fetchedTmdbDraft);
 
-            if (type === 'tv') {
-                const validSeasons = (data.seasons || []).filter(s => s.season_number > 0);
-                if (validSeasons.length > 0) {
-                    const mergedSeasons = [];
-                    for (const s of validSeasons) {
-                        const prevSeason = existingSeasons.find(es => es.seasonNumber === s.season_number);
-                        if (prevSeason && prevSeason.episodes.length > 0) {
-                            mergedSeasons.push(prevSeason);
-                        } else {
-                            mergedSeasons.push({ seasonNumber: s.season_number, episodes: [] });
+                if (type === 'tv') {
+                    const validSeasons = (data.seasons || []).filter(s => s.season_number > 0);
+                    if (validSeasons.length > 0) {
+                        const mergedSeasons = [];
+                        for (const s of validSeasons) {
+                            const prevSeason = existingSeasons.find(es => es.seasonNumber === s.season_number);
+                            if (prevSeason && prevSeason.episodes.length > 0) {
+                                mergedSeasons.push(prevSeason);
+                            } else {
+                                mergedSeasons.push({ seasonNumber: s.season_number, episodes: [] });
+                            }
                         }
+                        fetchedTmdbDraft.seasons = mergedSeasons;
+                        populateAdminSeasonSelector();
+                        await loadTmdbSeasonEpisodes(0);
                     }
-                    fetchedTmdbDraft.seasons = mergedSeasons;
-                    populateAdminSeasonSelector();
-                    await loadTmdbSeasonEpisodes(0);
                 }
-            }
 
-            showToast(`Datos cargados: ${title}`, 'success');
+                showToast(`Datos cargados: ${title}`, 'success');
+            } catch (err) {
+                showToast(err.message || 'Error al cargar la ficha de TMDb', 'info');
+            }
         }
 
-        function showTmdbPreviewCard(item) {
+        function showTmdbPreviewCard(media) {
             const card = document.getElementById('tmdb-preview-card');
+            if (!card) return;
+            document.getElementById('preview-poster').src = media.poster || '';
+            document.getElementById('preview-title').textContent = media.title || '';
+            document.getElementById('preview-rating').textContent = `★ ${media.rating || '8.0'}`;
+            document.getElementById('preview-year').textContent = media.year || '';
+            document.getElementById('preview-genres').textContent = media.genre || '';
+            document.getElementById('preview-synopsis').textContent = media.synopsis || '';
             card.classList.remove('hidden');
-            document.getElementById('preview-poster').src = item.poster;
-            document.getElementById('preview-title').textContent = item.title;
-            document.getElementById('preview-rating').textContent = `★ ${item.rating}`;
-            document.getElementById('preview-year').textContent = item.year;
-            document.getElementById('preview-genres').textContent = item.genre;
-            document.getElementById('preview-synopsis').textContent = item.synopsis;
         }
 
         function populateAdminSeasonSelector() {
             const select = document.getElementById('admin-season-select');
-            const seasons = fetchedTmdbDraft?.seasons || [];
-            select.innerHTML = seasons.map((s, idx) =>
+            if (!select || !fetchedTmdbDraft?.seasons) return;
+            select.innerHTML = fetchedTmdbDraft.seasons.map((s, idx) =>
                 `<option value="${idx}">Temporada ${s.seasonNumber}</option>`
             ).join('');
         }
 
         async function loadTmdbSeasonEpisodes(seasonIdx) {
-            seasonIdx = Number(seasonIdx) || 0;
-            const season = fetchedTmdbDraft?.seasons?.[seasonIdx];
+            const idx = Number(seasonIdx) || 0;
+            const season = fetchedTmdbDraft?.seasons?.[idx];
             if (!season) return;
 
-            if (season.episodes.length === 0 && fetchedTmdbDraft?.tmdbId) {
+            if (season.episodes.length === 0 && fetchedTmdbDraft.tmdbId) {
                 try {
                     const res = await fetch(`${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}/season/${season.seasonNumber}?api_key=${tmdbApiKey}&language=es-ES`);
                     if (res.ok) {
@@ -2386,48 +2392,18 @@
                 } catch (e) {}
             }
 
-            renderAdminSeasonEpisodes(seasonIdx);
+            if (season.episodes.length === 0) {
+                season.episodes.push({ number: 1, title: 'Episodio 1', duration: '45m', servers: [] });
+            }
+            renderAdminSeasonEpisodes(idx);
         }
 
         async function syncAllSeasonsFromTMDb() {
             if (!fetchedTmdbDraft?.tmdbId) {
-                showToast('Esta serie no tiene ID de TMDb asociado', 'info');
+                showToast('Esta serie no tiene un ID de TMDb asociado', 'info');
                 return;
             }
-            try {
-                const detailRes = await fetch(`${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}?api_key=${tmdbApiKey}&language=es-ES`);
-                const data = await detailRes.json();
-                const validSeasons = (data.seasons || []).filter(s => s.season_number > 0);
-
-                for (const s of validSeasons) {
-                    let localSeason = fetchedTmdbDraft.seasons.find(ls => ls.seasonNumber === s.season_number);
-                    if (!localSeason) {
-                        localSeason = { seasonNumber: s.season_number, episodes: [] };
-                        fetchedTmdbDraft.seasons.push(localSeason);
-                    }
-                    const sRes = await fetch(`${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}/season/${s.season_number}?api_key=${tmdbApiKey}&language=es-ES`);
-                    if (sRes.ok) {
-                        const sData = await sRes.json();
-                        for (const ep of (sData.episodes || [])) {
-                            const exists = localSeason.episodes.find(le => le.number === ep.episode_number);
-                            if (!exists) {
-                                localSeason.episodes.push({
-                                    number: ep.episode_number,
-                                    title: ep.name || `Episodio ${ep.episode_number}`,
-                                    duration: ep.runtime ? `${ep.runtime}m` : '45m',
-                                    servers: []
-                                });
-                            }
-                        }
-                    }
-                }
-
-                populateAdminSeasonSelector();
-                renderAdminSeasonEpisodes(0);
-                showToast('Temporadas y capítulos sincronizados con TMDb', 'success');
-            } catch (e) {
-                showToast('Error al sincronizar con TMDb', 'info');
-            }
+            await selectTmdbSearchResult(fetchedTmdbDraft.tmdbId, 'tv');
         }
 
         function addNewSeasonManual() {
@@ -2518,59 +2494,84 @@
 
         function handleAddContent(e) {
             e.preventDefault();
-            const title = document.getElementById('input-title').value.trim();
-            const category = document.getElementById('input-category').value;
-            const isSeries = document.getElementById('tmdb-type-select').value === 'tv';
+            try {
+                const titleInput = document.getElementById('input-title');
+                const title = (titleInput.value || '').trim();
+                const category = document.getElementById('input-category').value || 'Tendencias';
+                const isSeries = document.getElementById('tmdb-type-select').value === 'tv';
 
-            if (!title) return;
+                if (!title) {
+                    titleInput.focus();
+                    showToast('Escribe o autorellena un título antes de guardar', 'info');
+                    return;
+                }
 
-            const base = fetchedTmdbDraft || {};
-            const itemObj = {
-                id: editingMediaId || base.id || `${isSeries ? 'series' : 'movie'}-${Date.now()}`,
-                tmdbId: base.tmdbId || null,
-                title,
-                type: isSeries ? 'series' : 'movie',
-                category,
-                genre: base.genre || 'General',
-                year: base.year || new Date().getFullYear(),
-                rating: base.rating || '8.5',
-                duration: isSeries
-                    ? `${(base.seasons?.length || 1)} Temporada(s)`
-                    : (base.duration || 'HD'),
-                cast: base.cast || 'No disponible',
-                poster: base.poster || `https://placehold.co/500x750/1A1D26/FFFFFF?text=${encodeURIComponent(title)}`,
-                backdrop: base.backdrop || base.poster || `https://placehold.co/1280x720/14161D/FFFFFF?text=${encodeURIComponent(title)}`,
-                synopsis: base.synopsis || 'Sin sinopsis disponible.',
-                featured: base.featured || false
-            };
+                // Sincronizar directamente desde el DOM por si se pegó sin disparar oninput
+                if (!isSeries) {
+                    const rows = document.querySelectorAll('#movie-servers-list .movie-server-row');
+                    if (rows.length > 0) {
+                        draftMovieServers = Array.from(rows).map(row => ({
+                            name: row.querySelector('.server-name-input')?.value || '',
+                            url: row.querySelector('.server-url-input')?.value || ''
+                        }));
+                    }
+                }
 
-            if (isSeries) {
-                itemObj.seasons = base.seasons || [];
-            } else {
-                itemObj.servers = draftMovieServers
-                    .map((s, idx) => {
-                        const cleanUrl = extractIframeSrc(s.url);
-                        if (!cleanUrl) return null;
-                        return {
-                            name: s.name.trim() || detectServerLabel(cleanUrl, `Servidor ${idx + 1}`),
-                            url: cleanUrl
-                        };
-                    })
-                    .filter(Boolean);
+                const base = fetchedTmdbDraft || {};
+                const itemObj = {
+                    id: editingMediaId || base.id || `${isSeries ? 'series' : 'movie'}-${Date.now()}`,
+                    tmdbId: base.tmdbId || null,
+                    title,
+                    type: isSeries ? 'series' : 'movie',
+                    category,
+                    genre: base.genre || 'General',
+                    year: base.year || new Date().getFullYear(),
+                    rating: base.rating || '8.5',
+                    duration: isSeries
+                        ? `${(base.seasons?.length || 1)} Temporada(s)`
+                        : (base.duration || 'HD'),
+                    cast: base.cast || 'No disponible',
+                    poster: base.poster || `https://placehold.co/500x750/1A1D26/FFFFFF?text=${encodeURIComponent(title)}`,
+                    backdrop: base.backdrop || base.poster || `https://placehold.co/1280x720/14161D/FFFFFF?text=${encodeURIComponent(title)}`,
+                    synopsis: base.synopsis || 'Sin sinopsis disponible.',
+                    featured: base.featured || false
+                };
+
+                if (isSeries) {
+                    itemObj.seasons = Array.isArray(base.seasons) ? base.seasons : [];
+                } else {
+                    itemObj.servers = draftMovieServers
+                        .map((s, idx) => {
+                            const cleanUrl = extractIframeSrc(s.url);
+                            if (!cleanUrl) return null;
+                            return {
+                                name: (s.name || '').trim() || detectServerLabel(cleanUrl, `Servidor ${idx + 1}`),
+                                url: cleanUrl
+                            };
+                        })
+                        .filter(Boolean);
+                }
+
+                if (editingMediaId) {
+                    const idx = catalog.findIndex(m => m.id === editingMediaId);
+                    if (idx >= 0) {
+                        catalog[idx] = itemObj;
+                    } else {
+                        catalog.unshift(itemObj);
+                    }
+                } else {
+                    catalog.unshift(itemObj);
+                }
+
+                saveCatalogToStorage();
+                renderHero();
+                renderCatalog();
+                closeAddModal();
+                showToast(editingMediaId ? 'Contenido actualizado correctamente' : '¡Contenido añadido al catálogo!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Error al guardar el contenido: ' + (err.message || 'revisa los campos'), 'info');
             }
-
-            if (editingMediaId) {
-                const idx = catalog.findIndex(m => m.id === editingMediaId);
-                if (idx >= 0) catalog[idx] = itemObj;
-            } else {
-                catalog.unshift(itemObj);
-            }
-
-            saveCatalogToStorage();
-            renderHero();
-            renderCatalog();
-            closeAddModal();
-            showToast(editingMediaId ? 'Contenido actualizado' : 'Añadido al catálogo', 'success');
         }
 
         function deleteMediaItem(mediaId) {
