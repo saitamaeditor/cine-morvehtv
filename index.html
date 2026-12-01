@@ -1926,11 +1926,10 @@
 
         function openCleanWindow(url) {
             allowLegitPopupOnce = true;
-            const w = Math.min(1100, window.screen.width - 80);
-            const h = Math.min(640, window.screen.height - 80);
-            const left = Math.round((window.screen.width - w) / 2);
-            const top = Math.round((window.screen.height - h) / 2);
-            nativeWindowOpen(url, 'MorvehTVPlayer', `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=no`);
+            // Ventana a pantalla completa del monitor (el navegador no permite forzar F11 desde la web)
+            const w = window.screen.availWidth || window.screen.width;
+            const h = window.screen.availHeight || window.screen.height;
+            nativeWindowOpen(url, 'MorvehTVPlayer', `popup=yes,fullscreen=yes,width=${w},height=${h},left=0,top=0,resizable=yes,scrollbars=no`);
         }
 
         // =====================================================================
