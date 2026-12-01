@@ -398,55 +398,36 @@
                         <div id="server-buttons-container" class="flex flex-wrap items-center gap-2">
                             <!-- Renderizado dinámico -->
                         </div>
-                        <a id="external-fallback-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 hover:underline flex items-center gap-1 ml-1">
-                            <i data-lucide="external-link" class="w-3 h-3"></i> Abrir enlace directo
-                        </a>
+                        <button type="button" onclick="openPopupPlayer()" class="text-xs text-sky-400 hover:underline flex items-center gap-1 ml-1">
+                            <i data-lucide="app-window" class="w-3 h-3"></i> Ventana limpia
+                        </button>
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <button 
+                        <button
                             id="modal-edit-btn"
+                            type="button"
                             class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors"
-                            title="Editar enlaces iframe de este título"
                         >
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                            <span>Editar Iframes</span>
+                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Editar / Capítulos</span>
                         </button>
-                        <button 
+                        <button
                             id="modal-watchlist-btn"
-                            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-brand-card hover:bg-white/10 text-white border border-brand-border transition-colors"
+                            type="button"
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-colors"
                         >
                             <i data-lucide="plus" class="w-4 h-4"></i>
                             <span>Mi Lista</span>
                         </button>
-                        <button 
+                        <button
                             id="modal-delete-btn"
-                            class="hidden items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 hover:bg-red-500/25 text-red-400 border border-red-500/30 transition-colors"
-                            title="Eliminar título del catálogo"
+                            type="button"
+                            class="hidden p-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 text-red-400 border border-red-500/25 transition-colors"
+                            title="Eliminar del catálogo"
                         >
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
-                    </div>
-                </div>
-
-                <!-- Selector de Temporadas y Episodios (Solo visible para Series) -->
-                <div id="series-controls" class="hidden space-y-3 bg-brand-card/70 p-4 rounded-xl border border-brand-border">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="layers" class="w-4 h-4 text-brand-red"></i>
-                            <span class="text-sm font-bold text-white">Episodios</span>
-                        </div>
-                        <select 
-                            id="season-select" 
-                            onchange="handleSeasonChange()"
-                            class="px-3 py-1.5 bg-brand-surface border border-brand-border rounded-lg text-xs sm:text-sm text-white font-medium focus:outline-none focus:border-brand-red"
-                        >
-                            <!-- Temporadas dinámicas -->
-                        </select>
-                    </div>
-
-                    <div id="episodes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto pr-1">
-                        <!-- Episodios dinámicos -->
                     </div>
                 </div>
 
@@ -508,11 +489,9 @@
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                             <i data-lucide="database" class="w-3.5 h-3.5"></i>
-                            1. Autorellenar ficha desde TMDb / IMDb
+                            1. Buscar por Nombre o ID en TMDb / IMDb
                         </span>
-                        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-gray-400 hover:text-white underline">
-                            Buscar ID en TMDb ↗
-                        </a>
+                        <span class="text-[11px] text-gray-400">Búsqueda instantánea en español</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -530,8 +509,9 @@
                             <input 
                                 type="text" 
                                 id="tmdb-id-input" 
-                                placeholder="ID TMDb (693134), tt... o URL"
+                                placeholder="Título (ej: Inception), ID TMDb o tt..."
                                 oninput="detectTmdbUrlInput(this.value)"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); fetchFromTMDb();}"
                                 class="w-full px-3.5 py-2.5 bg-brand-surface border border-brand-border rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
                             >
                         </div>
@@ -542,11 +522,14 @@
                                 onclick="fetchFromTMDb()"
                                 class="w-full h-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20"
                             >
-                                <i data-lucide="wand-2" class="w-4 h-4"></i>
-                                <span>Autorellenar</span>
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                                <span>Buscar</span>
                             </button>
                         </div>
                     </div>
+
+                    <!-- Resultados de búsqueda rápida por título -->
+                    <div id="tmdb-search-results" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pt-2 border-t border-brand-border/70"></div>
 
                     <!-- Vista Previa de Datos Descargados de TMDb -->
                     <div id="tmdb-preview-card" class="hidden pt-2 border-t border-brand-border/70 flex gap-3.5 items-start">
@@ -591,27 +574,17 @@
 
                 <!-- Paso 2A: Código Iframe para PELÍCULAS -->
                 <div id="movie-iframe-section" class="space-y-3 p-4 rounded-xl bg-brand-card/50 border border-brand-border">
-                    <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
-                        <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
-                        2. Pega tu código &lt;iframe&gt; o enlace Lulustream
-                    </span>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Servidor 1 (Principal) *</label>
-                        <textarea 
-                            id="input-embed-1" 
-                            rows="2"
-                            placeholder='Pega el código <iframe src="..."></iframe> o el enlace directo (ej: https://lulustream.com/d/...)' 
-                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
-                        ></textarea>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
+                            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                            2. Servidores &lt;iframe&gt; o Enlaces Directos (.mp4 / .m3u8)
+                        </span>
+                        <button type="button" onclick="addMovieServerRow()" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-lg flex items-center gap-1 transition-colors">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir servidor
+                        </button>
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Servidor 2 (Opcional - Respaldo / Latino / Sub)</label>
-                        <textarea 
-                            id="input-embed-2" 
-                            rows="2"
-                            placeholder='Pega aquí un segundo código <iframe> o enlace alternativo' 
-                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
-                        ></textarea>
+                    <div id="movie-servers-list" class="space-y-2.5">
+                        <!-- Filas dinámicas de servidores -->
                     </div>
                 </div>
 
@@ -620,20 +593,50 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-xs font-bold uppercase tracking-wider text-brand-red flex items-center gap-1.5">
                             <i data-lucide="tv" class="w-3.5 h-3.5"></i>
-                            2. Iframes por Episodio (TMDb)
+                            2. Iframes por Episodio y Temporada
                         </span>
-                        <select 
-                            id="admin-season-select" 
-                            onchange="loadTmdbSeasonEpisodes(this.value)"
-                            class="px-3 py-1 bg-brand-surface border border-brand-border rounded-lg text-xs text-white font-semibold focus:outline-none focus:border-brand-red"
-                        >
-                            <option value="1">Temporada 1</option>
-                        </select>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <select 
+                                id="admin-season-select" 
+                                onchange="loadTmdbSeasonEpisodes(this.value)"
+                                class="px-2.5 py-1 bg-brand-surface border border-brand-border rounded-lg text-xs text-white font-semibold focus:outline-none focus:border-brand-red"
+                            >
+                                <option value="1">Temporada 1</option>
+                            </select>
+                            <button
+                                type="button"
+                                onclick="syncAllSeasonsFromTMDb()"
+                                id="sync-tmdb-seasons-btn"
+                                class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
+                                title="Cargar todas las temporadas y episodios nuevos desde TMDb"
+                            >
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                                <span>Sincronizar TMDb</span>
+                            </button>
+                            <button
+                                type="button"
+                                onclick="addNewSeasonManual()"
+                                class="px-2.5 py-1 bg-white/10 hover:bg-white/15 text-gray-200 rounded-lg text-xs font-semibold transition-colors"
+                                title="Añadir una temporada nueva"
+                            >
+                                + Temp.
+                            </button>
+                        </div>
                     </div>
                     <div id="admin-episodes-container" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                         <p class="text-xs text-gray-400 text-center py-4">
-                            Pulsa <strong>Autorellenar</strong> arriba con el ID de la serie en TMDb para cargar automáticamente todos sus capítulos.
+                            Pulsa <strong>Buscar</strong> arriba con el nombre o ID de la serie en TMDb para cargar sus capítulos, o añade uno manualmente.
                         </p>
+                    </div>
+                    <div class="pt-1 flex justify-end">
+                        <button
+                            type="button"
+                            onclick="addManualEpisodeToCurrentSeason()"
+                            class="px-3 py-1.5 bg-brand-red/20 hover:bg-brand-red/30 text-brand-red border border-brand-red/30 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                        >
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                            <span>Agregar nuevo capítulo a esta temporada</span>
+                        </button>
                     </div>
                 </div>
 
@@ -1105,6 +1108,8 @@
         let inviteCodes = ['MORVEH-VIP'];
         let requireInviteCode = false;
         let pendingPostAuthAction = null;
+        let continueWatching = [];
+        let draftMovieServers = [{ name: '', url: '' }];
 
         async function initApp() {
             initAuthSystem();
@@ -1143,12 +1148,165 @@
             }
 
             loadUserWatchlist();
+            loadContinueWatching();
             updateWatchlistBadge();
+        async function fetchFromTMDb(explicitId = null) {
+            const activeKey = tmdbApiKey || DEFAULT_TMDB_KEY;
+            let type = document.getElementById('tmdb-type-select').value;
+            const rawInput = explicitId ? String(explicitId) : document.getElementById('tmdb-id-input').value.trim();
+            const searchResultsBox = document.getElementById('tmdb-search-results');
 
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('admin') === '1' || sessionStorage.getItem('morvehtv_admin_unlocked') === 'true') {
-                setAdminMode(true, false);
+            if (!rawInput) {
+                showToast('Introduce un título, ID de TMDb, IMDb (tt...) o URL', 'info');
+                return;
             }
+
+            const btn = document.getElementById('fetch-tmdb-btn');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> <span>Buscando...</span>`;
+
+            try {
+                let tmdbId = null;
+                const imdbMatch = rawInput.match(/(tt\d{6,10})/i);
+                const isPureNumeric = /^\d+$/.test(rawInput);
+
+                if (imdbMatch) {
+                    searchResultsBox.classList.add('hidden');
+                    const findUrl = `${TMDB_BASE_URL}/find/${imdbMatch[1]}?api_key=${encodeURIComponent(activeKey)}&language=es-ES&external_source=imdb_id`;
+                    const findRes = await fetch(findUrl);
+                    const findData = await findRes.json();
+                    if (findData.movie_results && findData.movie_results.length > 0) {
+                        tmdbId = findData.movie_results[0].id;
+                        type = 'movie';
+                        document.getElementById('tmdb-type-select').value = 'movie';
+                        handleTypeSelectChange();
+                    } else if (findData.tv_results && findData.tv_results.length > 0) {
+                        tmdbId = findData.tv_results[0].id;
+                        type = 'tv';
+                        document.getElementById('tmdb-type-select').value = 'tv';
+                        handleTypeSelectChange();
+                    } else {
+                        throw new Error('No se encontró ese ID de IMDb en TMDb.');
+                    }
+                } else if (isPureNumeric) {
+                    searchResultsBox.classList.add('hidden');
+                    tmdbId = rawInput;
+                } else {
+                    const searchUrl = `${TMDB_BASE_URL}/search/${type}?api_key=${encodeURIComponent(activeKey)}&language=es-ES&query=${encodeURIComponent(rawInput)}`;
+                    const searchRes = await fetch(searchUrl);
+                    const searchData = await searchRes.json();
+                    const results = (searchData.results || []).slice(0, 6);
+
+                    if (results.length === 0) {
+                        throw new Error('No se encontraron resultados con ese título en TMDb.');
+                    }
+
+                    if (results.length === 1) {
+                        tmdbId = results[0].id;
+                        searchResultsBox.classList.add('hidden');
+                    } else {
+                        searchResultsBox.innerHTML = results.map(item => {
+                            const rTitle = type === 'movie' ? item.title : item.name;
+                            const rDate = (type === 'movie' ? item.release_date : item.first_air_date) || '';
+                            const rYear = rDate ? rDate.split('-')[0] : '—';
+                            const rPoster = item.poster_path ? `${TMDB_IMG_POSTER}${item.poster_path}` : 'https://placehold.co/92x138/1A1D26/FFFFFF?text=TMDb';
+                            return `
+                                <button type="button" onclick="selectTmdbSearchResult(${item.id})" class="flex items-center gap-2.5 p-2 rounded-xl bg-brand-surface hover:bg-white/10 border border-brand-border text-left transition-colors">
+                                    <img src="${rPoster}" alt="${rTitle}" class="w-9 h-13 object-cover rounded shrink-0">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-bold text-white truncate">${rTitle}</p>
+                                        <p class="text-[11px] text-gray-400">${rYear} • ★ ${(item.vote_average || 0).toFixed(1)}</p>
+                                    </div>
+                                </button>
+                            `;
+                        }).join('');
+                        searchResultsBox.classList.remove('hidden');
+                        return;
+                    }
+                }
+
+                const url = `${TMDB_BASE_URL}/${type}/${tmdbId}?api_key=${encodeURIComponent(activeKey)}&language=es-ES&append_to_response=credits`;
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    if (response.status === 401) throw new Error('API Key de TMDb inválida.');
+                    if (response.status === 404) throw new Error('No se encontró ese ID en TMDb.');
+                    throw new Error('Error al conectar con TMDb.');
+                }
+
+                const data = await response.json();
+
+                const castList = data.credits?.cast?.slice(0, 4).map(c => c.name).join(', ') || 'No disponible';
+                const genresList = data.genres?.map(g => g.name).join(', ') || 'General';
+                const releaseDate = type === 'movie' ? data.release_date : data.first_air_date;
+                const year = releaseDate ? parseInt(releaseDate.split('-')[0], 10) : new Date().getFullYear();
+                const title = type === 'movie' ? data.title : data.name;
+                const rating = data.vote_average ? data.vote_average.toFixed(1) : '8.0';
+                const poster = data.poster_path ? `${TMDB_IMG_POSTER}${data.poster_path}` : `https://placehold.co/500x750/1A1D26/FFFFFF?text=${encodeURIComponent(title)}`;
+                const backdrop = data.backdrop_path ? `${TMDB_IMG_BACKDROP}${data.backdrop_path}` : poster;
+
+                let duration = 'HD';
+                if (type === 'movie' && data.runtime) {
+                    const h = Math.floor(data.runtime / 60);
+                    const m = data.runtime % 60;
+                    duration = h > 0 ? `${h}h ${m}m` : `${m}m`;
+                } else if (type === 'tv' && data.number_of_seasons) {
+                    duration = `${data.number_of_seasons} Temporada${data.number_of_seasons > 1 ? 's' : ''}`;
+                }
+
+                fetchedTmdbDraft = {
+                    tmdbId: parseInt(tmdbId, 10),
+                    title,
+                    type: type === 'tv' ? 'series' : 'movie',
+                    genre: genresList,
+                    year,
+                    rating,
+                    duration,
+                    cast: castList,
+                    poster,
+                    backdrop,
+                    synopsis: data.overview || 'Sin sinopsis disponible en español.',
+                    seasons: []
+                };
+
+                document.getElementById('tmdb-id-input').value = tmdbId;
+                document.getElementById('input-title').value = title;
+                document.getElementById('preview-poster').src = poster;
+                document.getElementById('preview-title').textContent = title;
+                document.getElementById('preview-year').textContent = year;
+                document.getElementById('preview-rating').textContent = `★ ${rating}`;
+                document.getElementById('preview-genres').textContent = genresList;
+                document.getElementById('preview-synopsis').textContent = fetchedTmdbDraft.synopsis;
+                document.getElementById('tmdb-preview-card').classList.remove('hidden');
+
+                if (type === 'tv' && Array.isArray(data.seasons)) {
+                    const validSeasons = data.seasons.filter(s => s.season_number > 0);
+                    const seasonSelect = document.getElementById('admin-season-select');
+                    
+                    if (validSeasons.length > 0) {
+                        seasonSelect.innerHTML = validSeasons.map(s => `
+                            <option value="${s.season_number}">Temporada ${s.season_number} (${s.episode_count} eps.)</option>
+                        `).join('');
+                        
+                        await loadTmdbSeasonEpisodes(validSeasons[0].season_number);
+                    }
+                }
+
+                showToast(`Datos de "${title}" cargados desde TMDb`, 'success');
+            } catch (err) {
+                showToast(err.message, 'info');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        function selectTmdbSearchResult(id) {
+            document.getElementById('tmdb-search-results').classList.add('hidden');
+            fetchFromTMDb(id);
+        }
 
             const searchInput = document.getElementById('search-input');
             if (searchInput) {
@@ -1428,46 +1586,196 @@
 
         async function loadTmdbSeasonEpisodes(seasonNumber) {
             const activeKey = tmdbApiKey || DEFAULT_TMDB_KEY;
-            if (!fetchedTmdbDraft || !seasonNumber) return;
+            if (!fetchedTmdbDraft) return;
+            const targetSeasonNum = parseInt(seasonNumber || document.getElementById('admin-season-select').value || '1', 10);
+
+            if (!fetchedTmdbDraft.seasons) fetchedTmdbDraft.seasons = [];
+            let existingSeason = fetchedTmdbDraft.seasons.find(s => s.seasonNumber == targetSeasonNum);
+
+            if (!fetchedTmdbDraft.tmdbId) {
+                if (!existingSeason) {
+                    existingSeason = { seasonNumber: targetSeasonNum, episodes: [] };
+                    fetchedTmdbDraft.seasons.push(existingSeason);
+                }
+                renderAdminEpisodesInputs(targetSeasonNum, existingSeason.episodes);
+                return;
+            }
 
             const container = document.getElementById('admin-episodes-container');
             container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">Cargando lista de episodios de TMDb...</p>`;
 
             try {
-                const url = `${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}/season/${seasonNumber}?api_key=${encodeURIComponent(activeKey)}&language=es-ES`;
+                const url = `${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}/season/${targetSeasonNum}?api_key=${encodeURIComponent(activeKey)}&language=es-ES`;
                 const res = await fetch(url);
-                if (!res.ok) throw new Error('No se pudieron cargar los episodios.');
+                if (!res.ok) throw new Error('No se pudieron cargar los episodios desde TMDb.');
                 const seasonData = await res.json();
 
-                const existingSeason = fetchedTmdbDraft.seasons.find(s => s.seasonNumber == seasonNumber);
-
-                const episodes = (seasonData.episodes || []).map(ep => {
+                const tmdbEpisodes = (seasonData.episodes || []).map(ep => {
                     const prevEp = existingSeason?.episodes.find(e => e.number === ep.episode_number);
                     return {
                         number: ep.episode_number,
-                        title: ep.name || `Episodio ${ep.episode_number}`,
-                        duration: ep.runtime ? `${ep.runtime}m` : '45m',
+                        title: prevEp?.title || ep.name || `Episodio ${ep.episode_number}`,
+                        duration: ep.runtime ? `${ep.runtime}m` : (prevEp?.duration || '45m'),
                         servers: prevEp ? prevEp.servers : []
                     };
                 });
 
+                const extraManualEpisodes = (existingSeason?.episodes || []).filter(
+                    prevEp => !tmdbEpisodes.some(te => te.number === prevEp.number)
+                );
+                const mergedEpisodes = [...tmdbEpisodes, ...extraManualEpisodes].sort((a, b) => a.number - b.number);
+
                 if (existingSeason) {
-                    existingSeason.episodes = episodes;
+                    existingSeason.episodes = mergedEpisodes;
                 } else {
                     fetchedTmdbDraft.seasons.push({
-                        seasonNumber: parseInt(seasonNumber, 10),
-                        episodes
+                        seasonNumber: targetSeasonNum,
+                        episodes: mergedEpisodes
                     });
                 }
 
-                renderAdminEpisodesInputs(seasonNumber, episodes);
+                renderAdminEpisodesInputs(targetSeasonNum, mergedEpisodes);
             } catch (err) {
-                container.innerHTML = `<p class="text-xs text-red-400 text-center py-3">${err.message}</p>`;
+                if (existingSeason && existingSeason.episodes.length > 0) {
+                    renderAdminEpisodesInputs(targetSeasonNum, existingSeason.episodes);
+                } else {
+                    container.innerHTML = `<p class="text-xs text-red-400 text-center py-3">${err.message}</p>`;
+                }
             }
+        }
+
+        async function syncAllSeasonsFromTMDb() {
+            const activeKey = tmdbApiKey || DEFAULT_TMDB_KEY;
+            if (!fetchedTmdbDraft || !fetchedTmdbDraft.tmdbId) {
+                showToast('Esta serie no tiene ID de TMDb asociado. Usa "+ Temp." o "Agregar nuevo capítulo".', 'info');
+                return;
+            }
+            const btn = document.getElementById('sync-tmdb-seasons-btn');
+            const origHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span><span>Sincronizando...</span>`;
+
+            try {
+                const url = `${TMDB_BASE_URL}/tv/${fetchedTmdbDraft.tmdbId}?api_key=${encodeURIComponent(activeKey)}&language=es-ES`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('No se pudo consultar TMDb.');
+                const data = await res.json();
+                const validSeasons = (data.seasons || []).filter(s => s.season_number > 0);
+                const seasonSelect = document.getElementById('admin-season-select');
+                const currentSelected = parseInt(seasonSelect.value || '1', 10);
+
+                if (validSeasons.length > 0) {
+                    seasonSelect.innerHTML = validSeasons.map(s => `
+                        <option value="${s.season_number}" ${s.season_number === currentSelected ? 'selected' : ''}>Temporada ${s.season_number} (${s.episode_count} eps.)</option>
+                    `).join('');
+                    const targetSeason = validSeasons.some(s => s.season_number === currentSelected)
+                        ? currentSelected
+                        : validSeasons[0].season_number;
+                    seasonSelect.value = targetSeason;
+                    await loadTmdbSeasonEpisodes(targetSeason);
+                    showToast('Temporadas y nuevos capítulos sincronizados con TMDb', 'success');
+                }
+            } catch (e) {
+                showToast(e.message, 'info');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHTML;
+                lucide.createIcons();
+            }
+        }
+
+        function addNewSeasonManual() {
+            if (!fetchedTmdbDraft) {
+                fetchedTmdbDraft = {
+                    tmdbId: null,
+                    title: document.getElementById('input-title').value.trim() || 'Nueva Serie',
+                    type: 'series',
+                    seasons: []
+                };
+            }
+            if (!fetchedTmdbDraft.seasons) fetchedTmdbDraft.seasons = [];
+
+            const existingNums = fetchedTmdbDraft.seasons.map(s => Number(s.seasonNumber));
+            const nextSeasonNum = existingNums.length > 0 ? Math.max(...existingNums) + 1 : 1;
+
+            fetchedTmdbDraft.seasons.push({
+                seasonNumber: nextSeasonNum,
+                episodes: [
+                    { number: 1, title: 'Episodio 1', duration: '45m', servers: [] }
+                ]
+            });
+
+            const seasonSelect = document.getElementById('admin-season-select');
+            const opt = document.createElement('option');
+            opt.value = nextSeasonNum;
+            opt.textContent = `Temporada ${nextSeasonNum}`;
+            seasonSelect.appendChild(opt);
+            seasonSelect.value = nextSeasonNum;
+
+            renderAdminEpisodesInputs(nextSeasonNum, fetchedTmdbDraft.seasons.find(s => s.seasonNumber === nextSeasonNum).episodes);
+            showToast(`Temporada ${nextSeasonNum} creada`, 'success');
+        }
+
+        function addManualEpisodeToCurrentSeason() {
+            const seasonSelect = document.getElementById('admin-season-select');
+            const seasonNum = parseInt(seasonSelect.value || '1', 10);
+
+            if (!fetchedTmdbDraft) {
+                fetchedTmdbDraft = {
+                    tmdbId: null,
+                    title: document.getElementById('input-title').value.trim() || 'Nueva Serie',
+                    type: 'series',
+                    seasons: []
+                };
+            }
+            if (!fetchedTmdbDraft.seasons) fetchedTmdbDraft.seasons = [];
+
+            let season = fetchedTmdbDraft.seasons.find(s => Number(s.seasonNumber) === seasonNum);
+            if (!season) {
+                season = { seasonNumber: seasonNum, episodes: [] };
+                fetchedTmdbDraft.seasons.push(season);
+            }
+
+            const nextEpNum = season.episodes.length > 0
+                ? Math.max(...season.episodes.map(e => Number(e.number))) + 1
+                : 1;
+
+            season.episodes.push({
+                number: nextEpNum,
+                title: `Episodio ${nextEpNum}`,
+                duration: '45m',
+                servers: []
+            });
+
+            renderAdminEpisodesInputs(seasonNum, season.episodes);
+            const container = document.getElementById('admin-episodes-container');
+            container.scrollTop = container.scrollHeight;
+            showToast(`Capítulo ${nextEpNum} añadido a Temporada ${seasonNum}`, 'success');
+        }
+
+        function updateDraftEpisodeTitle(seasonNum, epNum, newTitle) {
+            if (!fetchedTmdbDraft) return;
+            const season = fetchedTmdbDraft.seasons.find(s => Number(s.seasonNumber) === Number(seasonNum));
+            if (!season) return;
+            const ep = season.episodes.find(e => Number(e.number) === Number(epNum));
+            if (!ep) return;
+            ep.title = newTitle.trim() || `Episodio ${epNum}`;
+        }
+
+        function removeDraftEpisode(seasonNum, epNum) {
+            if (!fetchedTmdbDraft) return;
+            const season = fetchedTmdbDraft.seasons.find(s => Number(s.seasonNumber) === Number(seasonNum));
+            if (!season) return;
+            season.episodes = season.episodes.filter(e => Number(e.number) !== Number(epNum));
+            renderAdminEpisodesInputs(seasonNum, season.episodes);
         }
 
         function renderAdminEpisodesInputs(seasonNumber, episodes) {
             const container = document.getElementById('admin-episodes-container');
+            if (!episodes || episodes.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">No hay episodios en esta temporada. Pulsa <strong>+ Agregar nuevo capítulo</strong> abajo.</p>`;
+                return;
+            }
             container.innerHTML = episodes.map(ep => {
                 const currentIframeVal = ep.servers[0]?.url || '';
                 return `
@@ -1476,106 +1784,36 @@
                             <span class="px-2 py-0.5 text-xs font-bold bg-brand-red/20 text-brand-red rounded shrink-0">
                                 E${ep.number}
                             </span>
-                            <span class="text-xs font-medium text-gray-200 truncate" title="${ep.title}">
-                                ${ep.title}
-                            </span>
+                            <input
+                                type="text"
+                                value="${(ep.title || '').replace(/"/g, '&quot;')}"
+                                oninput="updateDraftEpisodeTitle(${seasonNumber}, ${ep.number}, this.value)"
+                                placeholder="Título del episodio"
+                                class="w-full px-2 py-1 bg-brand-card/70 border border-transparent focus:border-brand-border rounded text-xs font-medium text-gray-200 focus:outline-none truncate"
+                            >
                         </div>
-                        <div class="sm:w-7/12">
+                        <div class="sm:w-7/12 flex items-center gap-1.5">
                             <input 
                                 type="text" 
                                 data-season="${seasonNumber}"
                                 data-ep="${ep.number}"
                                 value="${currentIframeVal}"
                                 oninput="updateDraftEpisodeIframe(${seasonNumber}, ${ep.number}, this.value)"
-                                placeholder='Pega aquí el <iframe src="..."> del Ep. ${ep.number}'
+                                placeholder='Pega <iframe src="..."> del Ep. ${ep.number}'
                                 class="w-full px-3 py-1.5 bg-brand-card border border-brand-border rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
                             >
+                            <button
+                                type="button"
+                                onclick="removeDraftEpisode(${seasonNumber}, ${ep.number})"
+                                class="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-white/5 shrink-0"
+                                title="Quitar episodio"
+                            >
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
                         </div>
                     </div>
                 `;
             }).join('');
-        }
-
-        function updateDraftEpisodeIframe(seasonNum, epNum, rawVal) {
-            if (!fetchedTmdbDraft) return;
-            const season = fetchedTmdbDraft.seasons.find(s => s.seasonNumber == seasonNum);
-            if (!season) return;
-            const ep = season.episodes.find(e => e.number == epNum);
-            if (!ep) return;
-
-            const extracted = extractIframeSrc(rawVal);
-            if (extracted) {
-                ep.servers = [{ name: detectServerLabel(extracted, 'Servidor 1'), url: extracted }];
-            } else {
-                ep.servers = [];
-            }
-        }
-
-        function publishCatalogJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(catalog, null, 2));
-            const dlAnchor = document.createElement('a');
-            dlAnchor.setAttribute("href", dataStr);
-            dlAnchor.setAttribute("download", "catalog.json");
-            document.body.appendChild(dlAnchor);
-            dlAnchor.click();
-            dlAnchor.remove();
-            showToast('Descargado catalog.json — Súbelo a tu GitHub junto a index.html', 'success');
-        }
-
-        function importCatalogJSON(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (Array.isArray(imported)) {
-                        catalog = imported;
-                        saveCatalogToStorage();
-                        renderHero();
-                        renderCatalog();
-                        showToast(`Se importaron ${imported.length} títulos correctamente`, 'success');
-                    }
-                } catch (err) {
-                    showToast('El archivo JSON no es válido', 'info');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function renderHero() {
-            const heroSection = document.getElementById('hero-section');
-            if (searchQuery !== '' || currentFilter !== 'all') {
-                heroSection.classList.add('hidden');
-                return;
-            }
-            heroSection.classList.remove('hidden');
-
-            const featuredItem = catalog.find(item => item.featured) || catalog[0];
-            if (!featuredItem) return;
-
-            document.getElementById('hero-backdrop').src = featuredItem.backdrop || featuredItem.poster;
-            document.getElementById('hero-type').textContent = featuredItem.type === 'series' ? 'Serie Original' : 'Película Destacada';
-            document.getElementById('hero-rating').innerHTML = `<i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> ${featuredItem.rating}`;
-            document.getElementById('hero-year').textContent = featuredItem.year;
-            document.getElementById('hero-genre').textContent = `• ${featuredItem.genre}`;
-            document.getElementById('hero-title').textContent = featuredItem.title;
-            document.getElementById('hero-synopsis').textContent = featuredItem.synopsis;
-
-            const playBtn = document.getElementById('hero-play-btn');
-            playBtn.onclick = () => openPlayerModal(featuredItem.id);
-
-            const watchBtn = document.getElementById('hero-watchlist-btn');
-            const isInList = watchlist.includes(featuredItem.id);
-            watchBtn.innerHTML = isInList 
-                ? `<i data-lucide="check" class="w-5 h-5 text-emerald-400"></i><span>En Mi Lista</span>`
-                : `<i data-lucide="plus" class="w-5 h-5"></i><span>Añadir a Mi Lista</span>`;
-            
-            watchBtn.onclick = () => {
-                toggleWatchlist(featuredItem.id);
-                renderHero();
-            };
-
             lucide.createIcons();
         }
 
@@ -1690,6 +1928,32 @@
             });
 
             let html = '';
+
+            if (currentUser && continueWatching.length > 0) {
+                const cwItems = continueWatching
+                    .map(entry => ({ entry, media: catalog.find(c => c.id === entry.mediaId) }))
+                    .filter(pair => pair.media);
+
+                if (cwItems.length > 0) {
+                    html += `
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2.5">
+                                    <span class="w-1.5 h-5 bg-emerald-500 rounded-full"></span>
+                                    Seguir viendo (${currentUser.username})
+                                </h2>
+                                <button onclick="clearContinueWatching()" class="text-xs text-gray-400 hover:text-white transition-colors">
+                                    Limpiar historial
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+                                ${cwItems.map(({ entry, media }) => createContinueWatchingCardHTML(media, entry)).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
             categories.forEach(category => {
                 const itemsInCategory = filtered.filter(item => item.category === category);
                 if (itemsInCategory.length === 0) return;
@@ -1772,9 +2036,44 @@
             `;
         }
 
-        function openPlayerModal(mediaId) {
+        function createContinueWatchingCardHTML(item, entry) {
+            const fallbackBackdrop = `https://placehold.co/640x360/1A1D26/FFFFFF?text=${encodeURIComponent(item.title)}`;
+            const progressLabel = item.type === 'series'
+                ? `T${(entry.seasonIndex || 0) + 1} • E${(entry.episodeIndex || 0) + 1}`
+                : 'Continuar película';
+
+            return `
+                <article 
+                    onclick="openPlayerModal('${item.id}', ${entry.seasonIndex || 0}, ${entry.episodeIndex || 0})"
+                    class="media-card group relative bg-brand-card rounded-xl overflow-hidden border border-brand-border/80 cursor-pointer shadow-lg"
+                >
+                    <div class="relative aspect-video w-full overflow-hidden bg-brand-surface">
+                        <img 
+                            src="${item.backdrop || item.poster}" 
+                            alt="${item.title}" 
+                            loading="lazy"
+                            onerror="this.src='${fallbackBackdrop}'"
+                            class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-110"
+                        >
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex items-center justify-center">
+                            <div class="w-11 h-11 rounded-full bg-brand-red/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                                <i data-lucide="play" class="w-5 h-5 fill-white ml-0.5"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 left-2 px-2 py-0.5 text-[10px] font-bold bg-black/80 text-emerald-400 rounded border border-emerald-500/30">
+                            ${progressLabel}
+                        </span>
+                    </div>
+                    <div class="p-2.5 bg-brand-card">
+                        <h3 class="text-xs sm:text-sm font-bold text-white truncate">${item.title}</h3>
+                    </div>
+                </article>
+            `;
+        }
+
+        function openPlayerModal(mediaId, resumeSeasonIdx = 0, resumeEpisodeIdx = 0) {
             if (!currentUser && !isAdminMode) {
-                openAuthModal('login', () => openPlayerModal(mediaId));
+                openAuthModal('login', () => openPlayerModal(mediaId, resumeSeasonIdx, resumeEpisodeIdx));
                 return;
             }
 
@@ -1782,48 +2081,53 @@
             if (!media) return;
 
             activeMedia = media;
-            activeSeasonIndex = 0;
-            activeEpisodeIndex = 0;
+            activeSeasonIndex = resumeSeasonIdx;
+            activeEpisodeIndex = resumeEpisodeIdx;
             activeServerIndex = 0;
+
+            recordContinueWatching(media.id, activeSeasonIndex, activeEpisodeIndex);
 
             document.getElementById('modal-badge').textContent = media.type === 'series' ? 'SERIE' : 'PELÍCULA';
             document.getElementById('modal-title').textContent = media.title;
             document.getElementById('modal-rating').innerHTML = `<i data-lucide="star" class="w-4 h-4 fill-amber-400"></i> ${media.rating}`;
             document.getElementById('modal-year').textContent = media.year;
-            document.getElementById('modal-duration').textContent = media.duration || 'HD';
+            document.getElementById('modal-duration').textContent = media.duration;
             document.getElementById('modal-genre').textContent = media.genre;
+            document.getElementById('modal-category').textContent = media.category;
             document.getElementById('modal-synopsis').textContent = media.synopsis;
             document.getElementById('modal-cast').textContent = media.cast || 'No disponible';
-            document.getElementById('modal-category').textContent = media.category;
-
-            const editBtn = document.getElementById('modal-edit-btn');
-            if (editBtn) {
-                editBtn.classList.toggle('hidden', !isAdminMode);
-                editBtn.classList.toggle('flex', isAdminMode);
-                editBtn.onclick = () => {
-                    const itemToEdit = activeMedia;
-                    closePlayerModal();
-                    openAddModal(itemToEdit);
-                };
-            }
-
-            const deleteBtn = document.getElementById('modal-delete-btn');
-            if (deleteBtn) {
-                deleteBtn.classList.toggle('hidden', !isAdminMode);
-                deleteBtn.classList.toggle('flex', isAdminMode);
-                deleteBtn.onclick = () => deleteCustomMedia(media.id);
-            }
-
-            updateModalWatchlistButton();
 
             const seriesControls = document.getElementById('series-controls');
-            if (media.type === 'series' && media.seasons && media.seasons.length > 0) {
+            if (media.type === 'series' && Array.isArray(media.seasons) && media.seasons.length > 0) {
                 seriesControls.classList.remove('hidden');
+                if (activeSeasonIndex >= media.seasons.length) activeSeasonIndex = 0;
+                if (activeEpisodeIndex >= media.seasons[activeSeasonIndex].episodes.length) activeEpisodeIndex = 0;
                 renderSeasonsAndEpisodes();
             } else {
                 seriesControls.classList.add('hidden');
             }
 
+            const editBtn = document.getElementById('modal-edit-btn');
+            const deleteBtn = document.getElementById('modal-delete-btn');
+            if (editBtn && deleteBtn) {
+                if (isAdminMode) {
+                    editBtn.classList.remove('hidden');
+                    editBtn.classList.add('flex');
+                    editBtn.onclick = () => {
+                        const mediaToEdit = activeMedia;
+                        closePlayerModal();
+                        openAddModal(mediaToEdit);
+                    };
+                    deleteBtn.classList.remove('hidden');
+                    deleteBtn.onclick = () => deleteCustomMedia(media.id);
+                } else {
+                    editBtn.classList.add('hidden');
+                    editBtn.classList.remove('flex');
+                    deleteBtn.classList.add('hidden');
+                }
+            }
+
+            updateModalWatchlistButton();
             updatePlayerIframeAndServers();
 
             const modal = document.getElementById('player-modal');
@@ -1896,6 +2200,15 @@
             activeSeasonIndex = parseInt(document.getElementById('season-select').value, 10);
             activeEpisodeIndex = 0;
             activeServerIndex = 0;
+            if (activeMedia) recordContinueWatching(activeMedia.id, activeSeasonIndex, activeEpisodeIndex);
+            renderSeasonsAndEpisodes();
+            updatePlayerIframeAndServers();
+        }
+
+        function selectEpisode(episodeIdx) {
+            activeEpisodeIndex = episodeIdx;
+            activeServerIndex = 0;
+            if (activeMedia) recordContinueWatching(activeMedia.id, activeSeasonIndex, activeEpisodeIndex);
             renderSeasonsAndEpisodes();
             updatePlayerIframeAndServers();
         }
@@ -2143,23 +2456,37 @@
             }
         }
 
-        function updateHeaderAuthUI() {
-            const loginBtn = document.getElementById('header-login-btn');
-            const profileBox = document.getElementById('header-user-profile');
-            const avatar = document.getElementById('header-user-avatar');
-            const nameEl = document.getElementById('header-user-name');
+        function getContinueWatchingKey() {
+            return currentUser ? `morvehtv_cw_${currentUser.id}` : 'morvehtv_cw_guest';
+        }
 
-            if (currentUser) {
-                loginBtn.classList.add('hidden');
-                profileBox.classList.remove('hidden');
-                profileBox.classList.add('flex');
-                avatar.textContent = (currentUser.username || 'U').charAt(0).toUpperCase();
-                nameEl.textContent = currentUser.username;
-            } else {
-                loginBtn.classList.remove('hidden');
-                profileBox.classList.add('hidden');
-                profileBox.classList.remove('flex');
+        function loadContinueWatching() {
+            try {
+                continueWatching = JSON.parse(localStorage.getItem(getContinueWatchingKey()) || '[]');
+            } catch (e) {
+                continueWatching = [];
             }
+        }
+
+        function recordContinueWatching(mediaId, seasonIndex = 0, episodeIndex = 0) {
+            if (!currentUser) return;
+            continueWatching = continueWatching.filter(item => item.mediaId !== mediaId);
+            continueWatching.unshift({
+                mediaId,
+                seasonIndex,
+                episodeIndex,
+                updatedAt: Date.now()
+            });
+            continueWatching = continueWatching.slice(0, 10);
+            localStorage.setItem(getContinueWatchingKey(), JSON.stringify(continueWatching));
+        }
+
+        function clearContinueWatching() {
+            continueWatching = [];
+            localStorage.setItem(getContinueWatchingKey(), '[]');
+            renderCatalog();
+            showToast('Historial de reproducción borrado', 'info');
+        }
         }
 
         function openAuthModal(tab = 'login', postAction = null) {
@@ -2218,6 +2545,7 @@
             currentUser = user;
             localStorage.setItem('morvehtv_current_user', JSON.stringify(user));
             loadUserWatchlist();
+            loadContinueWatching();
             updateWatchlistBadge();
             updateHeaderAuthUI();
             renderHero();
@@ -2291,6 +2619,7 @@
             currentUser = null;
             localStorage.removeItem('morvehtv_current_user');
             watchlist = [];
+            continueWatching = [];
             updateWatchlistBadge();
             updateHeaderAuthUI();
             if (currentFilter === 'watchlist') setFilter('all');
@@ -2329,50 +2658,45 @@
             showToast(`Código generado: ${newCode}`, 'success');
         }
 
-        function removeInviteCode(code) {
-            inviteCodes = inviteCodes.filter(c => c !== code);
-            localStorage.setItem('morvehtv_invites_v1', JSON.stringify(inviteCodes));
-            renderUsersAdminLists();
-        }
-
-        function deleteRegisteredUser(userId) {
-            registeredUsers = registeredUsers.filter(u => u.id !== userId);
-            localStorage.setItem('morvehtv_users_v1', JSON.stringify(registeredUsers));
-            renderUsersAdminLists();
-            showToast('Usuario eliminado', 'info');
-        }
-
-        function renderUsersAdminLists() {
-            const codesContainer = document.getElementById('invite-codes-list');
-            codesContainer.innerHTML = inviteCodes.length === 0
-                ? `<span class="text-xs text-gray-500">No hay códigos activos.</span>`
-                : inviteCodes.map(code => `
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-surface border border-brand-border text-xs font-mono text-sky-400">
-                        ${code}
-                        <button type="button" onclick="removeInviteCode('${code}')" class="text-gray-400 hover:text-red-400">×</button>
-                    </span>
-                `).join('');
-
-            const usersContainer = document.getElementById('registered-users-list');
-            usersContainer.innerHTML = registeredUsers.length === 0
-                ? `<p class="text-xs text-gray-500 py-3 text-center">Aún no hay usuarios registrados.</p>`
-                : registeredUsers.map(u => `
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-brand-card border border-brand-border">
-                        <div>
-                        <label class="block text-xs font-medium text-gray-300 mb-1.5">Servidor 1 (Principal) *</label>
-                        <textarea 
-                            id="input-embed-1" 
-                            rows="2"
-                            placeholder='Pega el código <iframe src="..."></iframe> o el enlace directo (ej: https://lplaygo.com/e/... o lulustream.com/d/...)' 
-                            class="w-full px-3.5 py-2 bg-brand-surface border border-brand-border rounded-xl text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
-                        ></textarea>
+        function renderMovieServerRows() {
+            const container = document.getElementById('movie-servers-list');
+            if (!container) return;
+            container.innerHTML = draftMovieServers.map((srv, idx) => `
+                <div class="p-3 rounded-xl bg-brand-surface border border-brand-border space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <input 
+                            type="text" 
+                            value="${srv.name || ''}" 
+                            oninput="draftMovieServers[${idx}].name = this.value"
+                            placeholder="Nombre opcional (ej: Español, Subtitulado, HD...)"
+                            class="w-full px-3 py-1.5 bg-brand-card border border-brand-border rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                        >
+                        ${draftMovieServers.length > 1 ? `
+                            <button type="button" onclick="removeMovieServerRow(${idx})" class="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-white/5 shrink-0" title="Eliminar servidor">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        ` : ''}
                     </div>
-                        <button type="button" onclick="deleteRegisteredUser('${u.id}')" class="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-white/5">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                `).join('');
+                    <textarea 
+                        rows="2"
+                        oninput="draftMovieServers[${idx}].url = this.value"
+                        placeholder='Pega el código <iframe src="..."></iframe> o enlace directo (.mp4, .m3u8, embed...)'
+                        class="w-full px-3 py-1.5 bg-brand-card border border-brand-border rounded-lg text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-red"
+                    >${srv.url || ''}</textarea>
+                </div>
+            `).join('');
             lucide.createIcons();
+        }
+
+        function addMovieServerRow() {
+            draftMovieServers.push({ name: '', url: '' });
+            renderMovieServerRows();
+        }
+
+        function removeMovieServerRow(index) {
+            draftMovieServers.splice(index, 1);
+            if (draftMovieServers.length === 0) draftMovieServers.push({ name: '', url: '' });
+            renderMovieServerRows();
         }
 
         function openAddModal(existingMedia = null) {
@@ -2385,6 +2709,7 @@
             document.getElementById('add-content-form').reset();
             document.getElementById('tmdb-id-input').value = existingMedia?.tmdbId || '';
             document.getElementById('tmdb-preview-card').classList.add('hidden');
+            document.getElementById('tmdb-search-results').classList.add('hidden');
 
             if (existingMedia) {
                 document.getElementById('tmdb-type-select').value = existingMedia.type === 'series' ? 'tv' : 'movie';
@@ -2403,21 +2728,29 @@
                 if (existingMedia.type === 'series' && Array.isArray(existingMedia.seasons)) {
                     const seasonSelect = document.getElementById('admin-season-select');
                     seasonSelect.innerHTML = existingMedia.seasons.map(s => `
-                        <option value="${s.seasonNumber}">Temporada ${s.seasonNumber}</option>
+                        <option value="${s.seasonNumber}">Temporada ${s.seasonNumber} (${s.episodes.length} eps.)</option>
                     `).join('');
                     if (existingMedia.seasons.length > 0) {
-                        renderAdminEpisodesInputs(existingMedia.seasons[0].seasonNumber, existingMedia.seasons[0].episodes);
+                        if (existingMedia.tmdbId) {
+                            loadTmdbSeasonEpisodes(existingMedia.seasons[0].seasonNumber);
+                        } else {
+                            renderAdminEpisodesInputs(existingMedia.seasons[0].seasonNumber, existingMedia.seasons[0].episodes);
+                        }
                     }
                 } else {
-                    document.getElementById('input-embed-1').value = existingMedia.servers?.[0]?.url || '';
-                    document.getElementById('input-embed-2').value = existingMedia.servers?.[1]?.url || '';
+                    draftMovieServers = (existingMedia.servers && existingMedia.servers.length > 0)
+                        ? existingMedia.servers.map(s => ({ name: s.name, url: s.url }))
+                        : [{ name: '', url: '' }];
+                    renderMovieServerRows();
                 }
             } else {
                 document.getElementById('tmdb-type-select').value = 'movie';
                 handleTypeSelectChange();
+                draftMovieServers = [{ name: '', url: '' }];
+                renderMovieServerRows();
                 document.getElementById('admin-episodes-container').innerHTML = `
                     <p class="text-xs text-gray-400 text-center py-4">
-                        Pulsa <strong>Autorellenar</strong> arriba con el ID de la serie en TMDb para cargar automáticamente todos sus capítulos.
+                        Busca el nombre o ID de la serie en TMDb arriba para cargar automáticamente todos sus capítulos.
                     </p>
                 `;
             }
@@ -2482,20 +2815,20 @@
                 mediaItem.seasons = validSeasons;
                 delete mediaItem.servers;
             } else {
-                const raw1 = document.getElementById('input-embed-1').value.trim();
-                const raw2 = document.getElementById('input-embed-2').value.trim();
-                const src1 = extractIframeSrc(raw1);
-                const src2 = extractIframeSrc(raw2);
+                const servers = draftMovieServers
+                    .map((srv, idx) => {
+                        const cleanUrl = extractIframeSrc(srv.url);
+                        if (!cleanUrl) return null;
+                        const label = srv.name.trim() || detectServerLabel(cleanUrl, `Servidor ${idx + 1}`);
+                        return { name: label, url: cleanUrl };
+                    })
+                    .filter(Boolean);
 
-                if (!src1) {
-                    showToast('Pega el código <iframe> o enlace del Servidor 1', 'info');
+                if (servers.length === 0) {
+                    showToast('Pega al menos un código <iframe> o enlace de vídeo válido', 'info');
                     return;
                 }
 
-                const servers = [{ name: detectServerLabel(src1, 'Servidor 1 (Principal)'), url: src1 }];
-                if (src2) {
-                    servers.push({ name: detectServerLabel(src2, 'Servidor 2 (Alternativo)'), url: src2 });
-                }
                 mediaItem.servers = servers;
                 delete mediaItem.seasons;
             }
